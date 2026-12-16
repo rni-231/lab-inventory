@@ -52,6 +52,7 @@ CREATE TABLE `inventories` (
   `available_quantity` int(11) NOT NULL DEFAULT 1,
   `condition` enum('baik','rusak_ringan','rusak_berat') NOT NULL DEFAULT 'baik',
   `photo` varchar(255) DEFAULT NULL,
+  `desc_state` varchar(255) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
