@@ -73,7 +73,84 @@
             </div>
         </div>
 
+
+        <div class="col-lg-4 col-md-6 col-sm-6">
+            <div class="card card-statistic-1">
+                <div class="card-icon bg-info">
+                    <i class="fas fa-boxes"></i>
+                </div>
+                <div class="card-wrap">
+                    <div class="card-header">
+                        <h4>Total Equipment Types</h4>
+                    </div>
+                    <div class="card-body">
+                        {{ $totalInventoryCount }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 col-md-6 col-sm-6">
+            <div class="card card-statistic-1">
+                <div class="card-icon bg-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <div class="card-wrap">
+                    <div class="card-header">
+                        <h4>Unavailable Equipment Types</h4>
+                    </div>
+                    <div class="card-body">
+                        {{ $unavailableCount }}
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
+
+
+    {{-- Inventory Charts --}}
+    <div class="row">
+
+        {{-- Inventory by Category --}}
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Inventory by Category</h4>
+                </div>
+
+                <div class="card-body">
+                    @if ($categoryData->sum() > 0)
+                        <canvas id="categoryChart"></canvas>
+                    @else
+                        <p class="text-muted text-center mb-0">
+                            No category data available yet.
+                        </p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Inventory by Condition --}}
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Inventory by Condition</h4>
+                </div>
+
+                <div class="card-body">
+                    @if ($conditionData->sum() > 0)
+                        <canvas id="conditionChart"></canvas>
+                    @else
+                        <p class="text-muted text-center mb-0">
+                            No condition data available yet.
+                        </p>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+    </div>
+
 
     {{-- Recently Available Equipment --}}
     <div class="card">
@@ -127,5 +204,67 @@
             </button>
         </form>
     </div>
+
+    {{-- Chart.js --}}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            // Inventory by Category
+            const categoryCanvas = document.getElementById('categoryChart');
+
+            if (categoryCanvas) {
+                new Chart(categoryCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: @json($categoryLabels),
+                        datasets: [{
+                            label: 'Equipment Types',
+                            data: @json($categoryData),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    precision: 0
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Inventory by Condition
+            const conditionCanvas = document.getElementById('conditionChart');
+
+            if (conditionCanvas) {
+                new Chart(conditionCanvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: @json($conditionChartLabels),
+                        datasets: [{
+                            data: @json($conditionData),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+        });
+    </script>
+
 
 @endsection

@@ -2,63 +2,56 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Inventory;
+use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class InventoryController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Display the inventory catalogue for users.
      */
-    public function index()
+    public function userIndex(Request $request): View
     {
-        //
+        $query = Inventory::with(['category', 'location'])
+            ->where('is_active', true);
+
+        // Search by inventory name or code
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter by category
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->category);
+        }
+
+        $inventories = $query->latest()->paginate(12)
+            ->withQueryString();
+
+        $categories = Category::orderBy('name')->get();
+
+        return view('user.inventories.index', compact(
+            'inventories',
+            'categories'
+        ));
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Display inventory details.
      */
-    public function create()
+    public function userShow(Inventory $inventory): View
     {
-        //
-    }
+        abort_unless($inventory->is_active, 404);
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+        $inventory->load(['category', 'location']);
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return view('user.inventories.show', compact('inventory'));
     }
 }

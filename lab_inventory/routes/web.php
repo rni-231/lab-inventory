@@ -45,9 +45,14 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 // Mahasiswa and dosen routes
 Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
+    
     Route::get('/user/dashboard', function () {
 
-        $availableItems = Inventory::where('is_active', true)
+        // Base query for active inventory
+        $activeItems = Inventory::where('is_active', true);
+
+        // Available inventory
+        $availableItems = (clone $activeItems)
             ->where('available_quantity', '>', 0);
 
         $availableCount = (clone $availableItems)->count();
@@ -55,11 +60,21 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         $availableQuantity = (clone $availableItems)
             ->sum('available_quantity');
 
+        // Total active equipment types
+        $totalInventoryCount = (clone $activeItems)->count();
+
+        // Active equipment types with no available units
+        $unavailableCount = (clone $activeItems)
+            ->where('available_quantity', '<=', 0)
+            ->count();
+
+        // Categories containing available inventory
         $categoryCount = Category::whereHas('inventories', function ($query) {
             $query->where('is_active', true)
                 ->where('available_quantity', '>', 0);
         })->count();
 
+        // Recently available equipment
         $inventories = Inventory::with(['category', 'location'])
             ->where('is_active', true)
             ->where('available_quantity', '>', 0)
@@ -67,13 +82,57 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             ->take(5)
             ->get();
 
+        // Inventory types grouped by category
+        $categoryStats = Category::whereHas('inventories', function ($query) {
+            $query->where('is_active', true);
+        })
+            ->withCount(['inventories as inventory_count' => function ($query) {
+                $query->where('is_active', true);
+            }])
+            ->orderBy('name')
+            ->get();
+
+        $categoryLabels = $categoryStats->pluck('name');
+        $categoryData = $categoryStats->pluck('inventory_count');
+
+        // Inventory types grouped by condition
+        $conditionCounts = (clone $activeItems)
+            ->selectRaw('`condition`, COUNT(*) as total')
+            ->groupBy('condition')
+            ->pluck('total', 'condition');
+
+        $conditionLabels = [
+            'baik' => 'Baik',
+            'rusak_ringan' => 'Rusak Ringan',
+            'rusak_berat' => 'Rusak Berat',
+        ];
+
+        $conditionData = collect($conditionLabels)->map(
+            fn ($label, $condition) => $conditionCounts->get($condition, 0)
+        )->values();
+
+        $conditionChartLabels = array_values($conditionLabels);
+
         return view('user.dashboard', compact(
             'availableCount',
             'availableQuantity',
             'categoryCount',
-            'inventories'
+            'totalInventoryCount',
+            'unavailableCount',
+            'inventories',
+            'categoryLabels',
+            'categoryData',
+            'conditionChartLabels',
+            'conditionData'
         ));
 
     })->name('user.dashboard');
+
+
+    Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
+        ->name('user.inventories.index');
+
+    Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
+        ->name('user.inventories.show');
 
 });
