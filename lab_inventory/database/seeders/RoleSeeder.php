@@ -23,10 +23,5 @@ class RoleSeeder extends Seeder
             'name' => 'dosen',
             'guard_name' => 'web',
         ]);
-
-        Role::firstOrCreate([
-            'name' => 'staff',
-            'guard_name' => 'web',
-        ]);
     }
 }
