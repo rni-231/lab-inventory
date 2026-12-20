@@ -26,16 +26,16 @@
     <div class="main-wrapper main-wrapper-1">
     <div class="navbar-bg"></div>
     <nav class="navbar navbar-expand-lg main-navbar">
-        {{-- Sidebar Toggle --}}
-        <ul class="navbar-nav mr-auto">
-            <li>
-                <a href="#" data-toggle="sidebar" class="nav-link nav-link-lg">
-                    <i class="fas fa-bars"></i>
-                </a>
-            </li>
+      <form class="form-inline mr-auto">
+        <ul class="navbar-nav mr-3">
+          <li>
+            <a href="#" data-toggle="sidebar" class="nav-link nav-link-lg">
+            <i class="fas fa-bars"></i>
+            </a>
+           </li>
         </ul>
+      </form>
 
-        {{-- User Menu --}}
         <ul class="navbar-nav navbar-right">
 
             @auth
@@ -45,7 +45,7 @@
                       class="nav-link dropdown-toggle nav-link-lg nav-link-user">
 
                         <img
-                            alt="User Avatar"
+                            alt="image"
                             src="{{ asset('assets/img/avatar/avatar-1.png') }}"
                             class="rounded-circle mr-1"
                         >
@@ -57,7 +57,6 @@
 
                     <div class="dropdown-menu dropdown-menu-right">
 
-                        {{-- User Information --}}
                         <div class="dropdown-title">
                             @if (Auth::user()->hasRole('admin'))
                                 Administrator
@@ -65,17 +64,13 @@
                                 Dosen
                             @elseif (Auth::user()->hasRole('mahasiswa'))
                                 Mahasiswa
-                            @else
-                                User
                             @endif
                         </div>
 
-                        {{-- Logout --}}
                         <div class="dropdown-divider"></div>
 
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-
                             <button type="submit"
                                     class="dropdown-item has-icon text-danger">
                                 <i class="fas fa-sign-out-alt"></i>
@@ -89,6 +84,7 @@
 
         </ul>
     </nav>
+
 
       <div class="main-sidebar sidebar-style-2">
         <aside id="sidebar-wrapper">
