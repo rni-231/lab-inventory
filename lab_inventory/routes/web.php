@@ -7,6 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\InventoryExportController;
 
 use App\Models\Inventory;
 use App\Models\Category;
@@ -128,6 +129,11 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
     })->name('user.dashboard');
 
+    Route::get('/user/inventories/export/csv', [InventoryExportController::class, 'exportCsv'])
+    ->name('user.inventories.export.csv');
+
+    Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
+    ->name('user.inventories.export.pdf');
 
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');

@@ -22,6 +22,19 @@
         </div>
     </div>
 
+    <div class="text-right mb-3">
+        <a href="{{ route('user.inventories.export.csv') }}"
+        class="btn btn-success">
+            <i class="fas fa-file-csv"></i>
+            Export CSV
+        </a>
+        <a href="{{ route('user.inventories.export.pdf') }}"
+        class="btn btn-danger">
+            <i class="fas fa-file-pdf"></i>
+            Export PDF
+        </a>
+    </div>
+
     {{-- Inventory Statistics --}}
     <div class="row">
 
