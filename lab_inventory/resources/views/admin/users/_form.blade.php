@@ -1,0 +1,72 @@
+
+@if($errors->any())
+    <div class="alert alert-danger">
+        <strong>Periksa kembali data berikut:</strong>
+        <ul class="mb-0">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<div class="form-group">
+    <label>Nama Lengkap *</label>
+    <input type="text" name="name" class="form-control"
+           value="{{ old('name', $user->name ?? '') }}" required>
+</div>
+
+<div class="form-group">
+    <label>Email *</label>
+    <input type="email" name="email" class="form-control"
+           value="{{ old('email', $user->email ?? '') }}" required>
+</div>
+
+<div class="form-group">
+    <label>Role *</label>
+    <select name="role" class="form-control" id="role" required>
+        <option value="">-- Pilih Role --</option>
+        <option value="mahasiswa"
+            {{ old('role', isset($user) && $user->hasRole('mahasiswa') ? 'mahasiswa' : '') == 'mahasiswa' ? 'selected' : '' }}>
+            Mahasiswa
+        </option>
+        <option value="dosen"
+            {{ old('role', isset($user) && $user->hasRole('dosen') ? 'dosen' : '') == 'dosen' ? 'selected' : '' }}>
+            Dosen
+        </option>
+    </select>
+</div>
+
+<div class="form-group">
+    <label>NIM</label>
+    <input type="text" name="nim" id="nim" class="form-control"
+           value="{{ old('nim', $user->nim ?? '') }}">
+    <small class="text-muted">Wajib diisi jika role Mahasiswa.</small>
+</div>
+
+<div class="form-group">
+    <label>Password {{ isset($user) ? '(Kosongkan jika tidak diganti)' : '*' }}</label>
+    <input type="password" name="password" class="form-control"
+           {{ isset($user) ? '' : 'required' }}
+           autocomplete="new-password">
+</div>
+
+<div class="form-group">
+    <label>Konfirmasi Password {{ isset($user) ? '' : '*' }}</label>
+    <input type="password" name="password_confirmation" class="form-control"
+           {{ isset($user) ? '' : 'required' }}
+           autocomplete="new-password">
+</div>
+
+@push('scripts')
+<script>
+    $(function () {
+        function checkNim() {
+            $('#nim').prop('required', $('#role').val() === 'mahasiswa');
+        }
+
+        $('#role').on('change', checkNim);
+        checkNim();
+    });
+</script>
+@endpush
