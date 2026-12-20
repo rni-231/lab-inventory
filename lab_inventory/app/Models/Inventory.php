@@ -2,47 +2,42 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Inventory extends Model
 {
-    protected $fillable = [
-        'code',
-        'name',
-        'category_id',
-        'location_id',
-        'description',
-        'total_quantity',
-        'available_quantity',
-        'condition',
-        'photo',
-        'desc_state',
-        'is_active',
-    ];
+  use HasFactory;
 
-    protected function casts(): array
-    {
-        return [
-            'total_quantity' => 'integer',
-            'available_quantity' => 'integer',
-            'is_active' => 'boolean',
-        ];
-    }
+  protected $fillable = [
+  'category_id', 'location_id', 'code', 'name', 'description',
+  'stock', 'stock_total', 'condition', 'status', 'image',
+  ];
 
-    public function category(): BelongsTo
-    {
-        return $this->belongsTo(Category::class);
-    }
+  protected $casts = [
+  'stock'  => 'integer',
+  'stock_total' => 'integer',
+  ];
 
-    public function location(): BelongsTo
-    {
-        return $this->belongsTo(Location::class);
-    }
+  public function category(): BelongsTo
+  {
+  return $this->belongsTo(Category::class);
+  }
 
-    public function loanItems(): HasMany
-    {
-        return $this->hasMany(LoanItem::class);
-    }
+  public function location(): BelongsTo
+  {
+  return $this->belongsTo(Location::class);
+  }
+
+  public function loanItems(): HasMany
+  {
+  return $this->hasMany(LoanItem::class);
+  }
+
+  public function getImageUrlAttribute(): ?string
+  {
+  return $this->image ? asset('storage/' . $this->image) : null;
+  }
 }

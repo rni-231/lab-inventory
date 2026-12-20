@@ -2,56 +2,97 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Inventory;
 use App\Models\Category;
+use App\Models\Inventory;
+use App\Models\Location;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Facades\Storage;
 
 class InventoryController extends Controller
 {
-    /**
-     * Display the inventory catalogue for users.
-     */
-    public function userIndex(Request $request): View
-    {
-        $query = Inventory::with(['category', 'location'])
-            ->where('is_active', true);
+  public function index()
+  {
+  $search = request('q');
+  $items = Inventory::with(['category', 'location'])
+  ->when($search, fn ($q) => $q->where('name', 'like', "%{$search}%")
+  ->orWhere('code', 'like', "%{$search}%"))
+  ->latest()
+  ->paginate(10)
+  ->withQueryString();
 
-        // Search by inventory name or code
-        if ($request->filled('search')) {
-            $search = $request->search;
+  return view('inventories.index', compact('items', 'search'));
+  }
 
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('code', 'like', "%{$search}%");
-            });
-        }
+  public function create()
+  {
+  return view('inventories.create', [
+  'categories' => Category::orderBy('name')->get(),
+  'locations' => Location::orderBy('name')->get(),
+  ]);
+  }
 
-        // Filter by category
-        if ($request->filled('category')) {
-            $query->where('category_id', $request->category);
-        }
+  public function store(Request $request)
+  {
+  $data = $this->validated($request);
 
-        $inventories = $query->latest()->paginate(12)
-            ->withQueryString();
+  if ($request->hasFile('image')) {
+  $data['image'] = $request->file('image')->store('inventories', 'public');
+  }
 
-        $categories = Category::orderBy('name')->get();
+  Inventory::create($data);
 
-        return view('user.inventories.index', compact(
-            'inventories',
-            'categories'
-        ));
-    }
+  return redirect()->route('inventories.index')
+  ->with('success', 'Barang berhasil ditambahkan.');
+  }
 
-    /**
-     * Display inventory details.
-     */
-    public function userShow(Inventory $inventory): View
-    {
-        abort_unless($inventory->is_active, 404);
+  public function edit(Inventory $inventory)
+  {
+  return view('inventories.edit', [
+  'inventory' => $inventory,
+  'categories' => Category::orderBy('name')->get(),
+  'locations' => Location::orderBy('name')->get(),
+  ]);
+  }
 
-        $inventory->load(['category', 'location']);
+  public function update(Request $request, Inventory $inventory)
+  {
+  $data = $this->validated($request);
 
-        return view('user.inventories.show', compact('inventory'));
-    }
+  if ($request->hasFile('image')) {
+  if ($inventory->image) {
+  Storage::disk('public')->delete($inventory->image);
+  }
+  $data['image'] = $request->file('image')->store('inventories', 'public');
+  }
+
+  $inventory->update($data);
+
+  return redirect()->route('inventories.index')
+  ->with('success', 'Barang berhasil diperbarui.');
+  }
+
+  public function destroy(Inventory $inventory)
+  {
+  if ($inventory->image) {
+  Storage::disk('public')->delete($inventory->image);
+  }
+  $inventory->delete();
+
+  return redirect()->route('inventories.index')
+  ->with('success', 'Barang berhasil dihapus.');
+  }
+
+  private function validated(Request $request): array
+  {
+  return $request->validate([
+  'code' => ['required', 'string', 'max:50'],
+  'name' => ['required', 'string', 'max:150'],
+  'category_id' => ['required', 'exists:categories,id'],
+  'location_id' => ['required', 'exists:locations,id'],
+  'quantity' => ['required', 'integer', 'min:0'],
+  'condition' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
+  'image' => ['nullable', 'image', 'max:2048'],
+  'description' => ['nullable', 'string'],
+  ]);
+  }
 }

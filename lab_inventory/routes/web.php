@@ -1,6 +1,8 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CategoryController;
@@ -12,47 +14,100 @@ use App\Http\Controllers\InventoryExportController;
 use App\Models\Inventory;
 use App\Models\Category;
 
-// Public routes
+// ==========================================
+// PUBLIC ROUTES
+// ==========================================
+
 Route::get('/', function () {
     return view('welcome');
 });
 
-// Authentication routes
+// ==========================================
+// AUTHENTICATION ROUTES
+// ==========================================
+
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [LoginController::class, 'showLoginForm'])
         ->name('login');
 
     Route::post('/login', [LoginController::class, 'login']);
+
 });
 
-// Logout
 Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Admin routes
+// ==========================================
+// ADMIN ROUTES
+// ==========================================
+
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
-    Route::view('/admin/dashboard', 'admin.dashboard')
-        ->name('admin.dashboard');
+    // Dashboard Admin
+    Route::get('/admin/dashboard', function () {
 
+        $stats = [
+            'categories' => DB::table('categories')->count(),
+            'locations' => DB::table('locations')->count(),
+            'inventories' => DB::table('inventories')->count(),
+            'loans' => DB::table('loans')->count(),
+
+            'pending' => DB::table('loans')
+                ->where('status', 'pending')
+                ->count(),
+
+            'users' => DB::table('users')->count(),
+        ];
+
+        // Lima peminjaman terbaru
+        $recentLoans = DB::table('loans')
+            ->leftJoin('users', 'loans.user_id', '=', 'users.id')
+            ->select(
+                'loans.id',
+                'users.name as user_name',
+                'loans.loan_date',
+                'loans.return_date',
+                'loans.status'
+            )
+            ->orderByDesc('loans.created_at')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'recentLoans'
+        ));
+
+    })->name('admin.dashboard');
+
+    // CRUD Kategori
     Route::resource('categories', CategoryController::class);
+
+    // CRUD Lokasi
     Route::resource('locations', LocationController::class);
+
+    // CRUD Inventaris
     Route::resource('inventories', InventoryController::class);
+
+    // CRUD Pengguna
     Route::resource('users', UserController::class);
 
 });
 
-// Mahasiswa and dosen routes
+// ==========================================
+// MAHASISWA DAN DOSEN ROUTES
+// ==========================================
+
 Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
-    
     Route::get('/user/dashboard', function () {
 
-        // Base query for active inventory
+        // Inventaris aktif
         $activeItems = Inventory::where('is_active', true);
 
-        // Available inventory
+        // Inventaris tersedia
         $availableItems = (clone $activeItems)
             ->where('available_quantity', '>', 0);
 
@@ -61,21 +116,21 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         $availableQuantity = (clone $availableItems)
             ->sum('available_quantity');
 
-        // Total active equipment types
+        // Total jenis inventaris aktif
         $totalInventoryCount = (clone $activeItems)->count();
 
-        // Active equipment types with no available units
+        // Inventaris yang tidak tersedia
         $unavailableCount = (clone $activeItems)
             ->where('available_quantity', '<=', 0)
             ->count();
 
-        // Categories containing available inventory
+        // Jumlah kategori yang memiliki inventaris tersedia
         $categoryCount = Category::whereHas('inventories', function ($query) {
             $query->where('is_active', true)
                 ->where('available_quantity', '>', 0);
         })->count();
 
-        // Recently available equipment
+        // Lima inventaris terbaru
         $inventories = Inventory::with(['category', 'location'])
             ->where('is_active', true)
             ->where('available_quantity', '>', 0)
@@ -83,7 +138,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             ->take(5)
             ->get();
 
-        // Inventory types grouped by category
+        // Statistik inventaris berdasarkan kategori
         $categoryStats = Category::whereHas('inventories', function ($query) {
             $query->where('is_active', true);
         })
@@ -96,7 +151,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         $categoryLabels = $categoryStats->pluck('name');
         $categoryData = $categoryStats->pluck('inventory_count');
 
-        // Inventory types grouped by condition
+        // Statistik berdasarkan kondisi
         $conditionCounts = (clone $activeItems)
             ->selectRaw('`condition`, COUNT(*) as total')
             ->groupBy('condition')
@@ -129,15 +184,19 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
     })->name('user.dashboard');
 
+    // Export inventaris CSV
     Route::get('/user/inventories/export/csv', [InventoryExportController::class, 'exportCsv'])
-    ->name('user.inventories.export.csv');
+        ->name('user.inventories.export.csv');
 
+    // Export inventaris PDF
     Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
-    ->name('user.inventories.export.pdf');
+        ->name('user.inventories.export.pdf');
 
+    // Daftar inventaris untuk mahasiswa dan dosen
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');
 
+    // Detail inventaris
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
