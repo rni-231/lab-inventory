@@ -2,9 +2,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\InventoryController;
@@ -58,41 +58,8 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Dashboard Admin
-    Route::get('/admin/dashboard', function () {
-
-        $stats = [
-            'categories' => DB::table('categories')->count(),
-            'locations' => DB::table('locations')->count(),
-            'inventories' => DB::table('inventories')->count(),
-            'loans' => DB::table('loans')->count(),
-
-            'pending' => DB::table('loans')
-                ->where('status', 'pending')
-                ->count(),
-
-            'users' => DB::table('users')->count(),
-        ];
-
-        // Lima peminjaman terbaru
-        $recentLoans = DB::table('loans')
-            ->leftJoin('users', 'loans.user_id', '=', 'users.id')
-            ->select(
-                'loans.id',
-                'users.name as user_name',
-                'loans.loan_date',
-                'loans.return_date',
-                'loans.status'
-            )
-            ->orderByDesc('loans.created_at')
-            ->limit(5)
-            ->get();
-
-        return view('admin.dashboard', compact(
-            'stats',
-            'recentLoans'
-        ));
-
-    })->name('admin.dashboard');
+    Route::get('/admin/dashboard', [AdminController::class, 'index'])
+        ->name('admin.dashboard');
 
     // CRUD Kategori
     Route::resource('categories', CategoryController::class);
