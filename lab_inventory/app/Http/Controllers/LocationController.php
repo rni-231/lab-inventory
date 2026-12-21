@@ -2,63 +2,78 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Location;
+use App\Models\Inventory;
 use Illuminate\Http\Request;
 
 class LocationController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $locations = Location::withCount('inventories')
+            ->orderBy('name')
+            ->paginate(10);
+
+        return view('locations.index', compact('locations'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        return view('locations.create');
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'building' => ['nullable', 'string', 'max:255'],
+            'floor' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        Location::create($validated);
+
+        return redirect()->route('locations.index')
+            ->with('success', 'Lokasi berhasil ditambahkan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(Location $location)
     {
-        //
+        return redirect()->route('locations.edit', $location->id);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(Location $location)
     {
-        //
+        return view('locations.edit', compact('location'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Location $location)
     {
-        //
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'building' => ['nullable', 'string', 'max:255'],
+            'floor' => ['nullable', 'string', 'max:100'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $location->update($validated);
+
+        return redirect()->route('locations.index')
+            ->with('success', 'Lokasi berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Location $location)
     {
-        //
+        $isUsed = Inventory::where('location_id', $location->id)->exists();
+
+        if ($isUsed) {
+            return redirect()->route('locations.index')
+                ->with('error', 'Lokasi tidak bisa dihapus karena masih digunakan oleh inventaris.');
+        }
+
+        $location->delete();
+
+        return redirect()->route('locations.index')
+            ->with('success', 'Lokasi berhasil dihapus.');
     }
 }
