@@ -53,65 +53,121 @@
         <div class="card-body">        
         {{-- Search and status filter --}}
         <form action="{{ route('loans.index') }}" method="GET" class="mb-4">
-            <div class="row align-items-end">
 
-                {{-- Search --}}
-                <div class="col-md-4">
-                    <label for="search">Cari Barang</label>
+        <div class="row align-items-end">
+
+            {{-- Inventory search --}}
+            <div class="col-md-4 mb-3">
+                <label for="search">Cari Barang</label>
+                <input
+                    type="text"
+                    name="search"
+                    id="search"
+                    class="form-control"
+                    placeholder="Nama atau kode barang..."
+                    value="{{ request('search') }}"
+                >
+            </div>
+
+            {{-- Status --}}
+            <div class="col-md-4 mb-3">
+                <label for="status">Status Peminjaman</label>
+
+                <select name="status" id="status" class="form-control">
+                    <option value="">Semua Status</option>
+
+                    @foreach([
+                        'pending' => 'Menunggu Persetujuan',
+                        'approved' => 'Disetujui',
+                        'borrowed' => 'Sedang Dipinjam',
+                        'rejected' => 'Ditolak',
+                        'partially_returned' => 'Dikembalikan Sebagian',
+                        'returned' => 'Sudah Dikembalikan',
+                        'overdue' => 'Terlambat',
+                    ] as $value => $label)
+
+                        <option value="{{ $value }}"
+                            {{ request('status') == $value ? 'selected' : '' }}>
+                            {{ $label }}
+                        </option>
+
+                    @endforeach
+                </select>
+            </div>
+
+            {{-- Admin-only filters --}}
+            @if(auth()->user()->hasRole('admin'))
+
+                <div class="col-md-4 mb-3">
+                    <label for="borrower">Cari Peminjam</label>
                     <input
                         type="text"
-                        name="search"
-                        id="search"
+                        name="borrower"
+                        id="borrower"
                         class="form-control"
-                        placeholder="Nama atau kode barang..."
-                        value="{{ request('search') }}"
+                        placeholder="Nama, email, NIM/NIDN..."
+                        value="{{ request('borrower') }}"
                     >
                 </div>
 
-                {{-- Status --}}
-                <div class="col-md-4">
-                    <label for="status">Filter Status Peminjaman</label>
+                <div class="col-md-4 mb-3">
+                    <label for="borrower_type">Jenis Peminjam</label>
 
-                    <select name="status" id="status" class="form-control">
-                        <option value="">Semua Status</option>
-                        <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>
-                            Menunggu Persetujuan
+                    <select name="borrower_type" id="borrower_type"
+                            class="form-control">
+                        <option value="">Semua Jenis</option>
+
+                        <option value="mahasiswa"
+                            {{ request('borrower_type') == 'mahasiswa' ? 'selected' : '' }}>
+                            Mahasiswa
                         </option>
-                        <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>
-                            Disetujui
-                        </option>
-                        <option value="borrowed" {{ request('status') == 'borrowed' ? 'selected' : '' }}>
-                            Sedang Dipinjam
-                        </option>
-                        <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>
-                            Ditolak
-                        </option>
-                        <option value="partially_returned"
-                            {{ request('status') == 'partially_returned' ? 'selected' : '' }}>
-                            Dikembalikan Sebagian
-                        </option>
-                        <option value="returned" {{ request('status') == 'returned' ? 'selected' : '' }}>
-                            Sudah Dikembalikan
-                        </option>
-                        <option value="overdue" {{ request('status') == 'overdue' ? 'selected' : '' }}>
-                            Terlambat
+
+                        <option value="dosen"
+                            {{ request('borrower_type') == 'dosen' ? 'selected' : '' }}>
+                            Dosen
                         </option>
                     </select>
                 </div>
 
-                {{-- Buttons --}}
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-search"></i> Cari / Filter
-                    </button>
+            @endif
 
-                    <a href="{{ route('loans.index') }}" class="btn btn-light">
-                        Reset
-                    </a>
-                </div>
-
+            {{-- Date from --}}
+            <div class="col-md-4 mb-3">
+                <label for="date_from">Tanggal Pinjam Dari</label>
+                <input
+                    type="date"
+                    name="date_from"
+                    id="date_from"
+                    class="form-control"
+                    value="{{ request('date_from') }}"
+                >
             </div>
-        </form>
+
+            {{-- Date to --}}
+            <div class="col-md-4 mb-3">
+                <label for="date_to">Tanggal Pinjam Sampai</label>
+                <input
+                    type="date"
+                    name="date_to"
+                    id="date_to"
+                    class="form-control"
+                    value="{{ request('date_to') }}"
+                >
+            </div>
+
+            {{-- Buttons --}}
+            <div class="col-md-4 mb-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Cari / Filter
+                </button>
+
+                <a href="{{ route('loans.index') }}" class="btn btn-light">
+                    Reset
+                </a>
+            </div>
+
+        </div>
+    </form>
             <div class="table-responsive">
                 <table class="table table-striped table-bordered">
 

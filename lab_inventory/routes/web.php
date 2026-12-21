@@ -10,7 +10,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\InventoryExportController;
 use App\Http\Controllers\LoanController;
-
+use App\Http\Controllers\InventoryRepairController;
 use App\Models\Inventory;
 use App\Models\Category;
 
@@ -70,6 +70,15 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
+    // Manajemen Perbaikan Inventaris
+    Route::get('/admin/inventories/damaged', [InventoryRepairController::class, 'index'])
+        ->name('admin.inventories.damaged');
+
+    Route::post('/admin/inventories/{inventory}/repair', [InventoryRepairController::class, 'repair'])
+        ->name('admin.inventories.repair');
+
+    Route::get('/admin/inventories/repair-history', [InventoryRepairController::class, 'history'])
+        ->name('admin.inventories.repair-history');
 
     // Dashboard Admin
     Route::get('/admin/dashboard', function () {
@@ -128,9 +137,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
-
-    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
-        ->name('loans.return');
 
 });
 

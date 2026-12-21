@@ -8,6 +8,8 @@ use App\Models\Location;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use App\Http\Requests\StoreInventoryRequest;
+use App\Http\Requests\UpdateInventoryRequest;
 
 class InventoryController extends Controller
 {
@@ -40,9 +42,9 @@ class InventoryController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(StoreInventoryRequest $request)
     {
-        $data = $this->validated($request);
+        $data = $request->validated();
 
         $photo = null;
 
@@ -83,9 +85,9 @@ class InventoryController extends Controller
         ));
     }
 
-    public function update(Request $request, Inventory $inventory)
+    public function update(UpdateInventoryRequest $request, Inventory $inventory)
     {
-        $data = $this->validated($request, $inventory);
+        $data = $request->validated();
 
         $borrowedQuantity = $inventory->total_quantity
             - $inventory->available_quantity;

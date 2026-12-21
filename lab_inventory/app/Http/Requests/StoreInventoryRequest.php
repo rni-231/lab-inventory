@@ -21,7 +21,6 @@ class StoreInventoryRequest extends FormRequest
             'location_id' => ['required', 'exists:locations,id'],
             'description' => ['nullable', 'string'],
             'total_quantity' => ['required', 'integer', 'min:1'],
-            'available_quantity' => ['required', 'integer', 'min:0', 'lte:total_quantity'],
             'condition' => [
                 'required',
                 Rule::in(['baik', 'rusak_ringan', 'rusak_berat']),
