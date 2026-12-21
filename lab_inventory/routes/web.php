@@ -65,6 +65,12 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
+    Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
+        ->name('loans.return.form');
+        
+    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
+        ->name('loans.return');
+
     // Dashboard Admin
     Route::get('/admin/dashboard', function () {
 

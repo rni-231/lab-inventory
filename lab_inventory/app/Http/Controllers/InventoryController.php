@@ -99,12 +99,16 @@ class InventoryController extends Controller
         $photo = $inventory->photo;
 
         if ($request->hasFile('photo')) {
-            if ($photo) {
-                Storage::disk('public')->delete($photo);
-            }
-
-            $photo = $request->file('photo')
+            $newPhoto = $request->file('photo')
                 ->store('inventories', 'public');
+
+            if ($newPhoto) {
+                if ($photo) {
+                    Storage::disk('public')->delete($photo);
+                }
+
+                $photo = $newPhoto;
+            }
         }
 
         $inventory->update([
@@ -192,16 +196,42 @@ class InventoryController extends Controller
                 Rule::unique('inventories', 'code')
                     ->ignore($inventory?->id),
             ],
+
             'name' => ['required', 'string', 'max:150'],
+<<<<<<< HEAD
             'category_id' => ['required', 'exists:categories,id'],
             'location_id' => ['required', 'exists:locations,id'],
             'total_quantity' => ['required', 'integer', 'min:1'],
+=======
+
+            'category_id' => [
+                'required',
+                'integer',
+                'exists:categories,id',
+            ],
+
+            'location_id' => [
+                'required',
+                'integer',
+                'exists:locations,id',
+            ],
+
+            'total_quantity' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
+
+>>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
             'condition' => [
                 'required',
                 Rule::in(['baik', 'rusak_ringan', 'rusak_berat']),
             ],
+
             'photo' => ['nullable', 'image', 'max:2048'],
+
             'description' => ['nullable', 'string'],
+
             'desc_state' => ['nullable', 'string', 'max:255'],
         ]);
     }

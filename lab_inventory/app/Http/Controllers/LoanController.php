@@ -7,6 +7,9 @@ use App\Models\Inventory;
 use App\Models\Loan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Http\Requests\StoreReturnRequest;
+use App\Models\LoanReturn;
+use App\Models\LoanReturnDetail;
 
 class LoanController extends Controller
 {
@@ -255,33 +258,127 @@ class LoanController extends Controller
     // PROSES PENGEMBALIAN BARANG
     // ==========================================
 
-    public function returnItem(Loan $loan)
+    
+    public function returnItem(StoreReturnRequest $request, Loan $loan)
     {
-        DB::transaction(function () use ($loan) {
+        DB::transaction(function () use ($request, $loan) {
             $loan = Loan::whereKey($loan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            abort_unless($loan->status === 'borrowed', 422);
-
-            foreach ($loan->items as $item) {
-                $inventory = Inventory::whereKey($item->inventory_id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                $inventory->increment(
-                    'available_quantity',
-                    $item->quantity
-                );
+            if (!in_array($loan->status, ['borrowed', 'partially_returned'])) {
+                abort(422, 'Peminjaman tidak dapat diproses untuk pengembalian.');
             }
 
-            $loan->update([
-                'status' => 'returned',
-                'actual_return_date' => now()->toDateString(),
+            $items = $loan->items()
+                ->lockForUpdate()
+                ->get();
+
+            $submittedItems = $request->validated()['items'];
+
+            $returnData = [];
+
+            foreach ($items as $item) {
+                $input = $submittedItems[$item->id] ?? null;
+
+                if (!$input) {
+                    continue;
+                }
+
+                $quantity = (int) ($input['quantity'] ?? 0);
+
+                if ($quantity === 0) {
+                    continue;
+                }
+
+                $remaining = $item->quantity - $item->returned_quantity;
+
+                if ($quantity > $remaining) {
+                    throw ValidationException::withMessages([
+                        "items.{$item->id}.quantity" =>
+                            "Jumlah maksimal yang dapat dikembalikan adalah {$remaining}.",
+                    ]);
+                }
+
+                $condition = $input['condition'];
+
+                $returnData[] = [
+                    'item' => $item,
+                    'quantity' => $quantity,
+                    'condition' => $condition,
+                    'damage_notes' => $input['damage_notes'] ?? null,
+                ];
+            }
+
+            if (empty($returnData)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Tidak ada barang yang dipilih untuk dikembalikan.',
+                ]);
+            }
+
+            // Buat catatan transaksi pengembalian.
+            $return = LoanReturn::create([
+                'loan_id' => $loan->id,
+                'returned_by' => auth()->id(),
+                'returned_at' => now(),
+                'notes' => $request->validated()['notes'] ?? null,
             ]);
+
+            foreach ($returnData as $data) {
+                $item = $data['item'];
+                $quantity = $data['quantity'];
+                $condition = $data['condition'];
+
+                // Simpan detail pengembalian.
+                LoanReturnDetail::create([
+                    'loan_return_id' => $return->id,
+                    'loan_item_id' => $item->id,
+                    'quantity' => $quantity,
+                    'condition' => $condition,
+                    'damage_notes' => $data['damage_notes'],
+                ]);
+
+                // Perbarui jumlah barang yang sudah dikembalikan.
+                $item->increment('returned_quantity', $quantity);
+
+                // Hanya barang berkondisi baik yang masuk stok tersedia.
+                if ($condition === 'baik') {
+                    $inventory = Inventory::whereKey($item->inventory_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $inventory->increment('available_quantity', $quantity);
+                }
+            }
+
+            // Periksa apakah seluruh barang sudah dikembalikan.
+            $allReturned = $loan->items()
+                ->whereColumn('returned_quantity', '<', 'quantity')
+                ->doesntExist();
+
+            if ($allReturned) {
+                $loan->update([
+                    'status' => 'returned',
+                    'actual_return_date' => now()->toDateString(),
+                ]);
+            } else {
+                $loan->update([
+                    'status' => 'partially_returned',
+                ]);
+            }
         });
 
-        return back()->with('success', 'Barang berhasil dikembalikan.');
+        $loan->refresh();
+
+        if ($loan->status === 'returned') {
+            return redirect()
+                ->route('loans.index')
+                ->with('success', 'Semua barang telah berhasil dikembalikan.');
+        }
+
+        return redirect()
+            ->route('loans.index')
+            ->with('success', 'Pengembalian sebagian berhasil disimpan.');
     }
 
     public function show(Loan $loan)
@@ -315,5 +412,18 @@ class LoanController extends Controller
         );
 
         return Storage::download($loan->loan_letter_path);
+    }
+
+    public function returnForm(Loan $loan)
+    {
+        abort_unless(
+            in_array($loan->status, ['borrowed', 'partially_returned']),
+            422,
+            'Peminjaman ini tidak dapat diproses untuk pengembalian.'
+        );
+
+        $loan->load('user', 'items.inventory');
+
+        return view('loans.return', compact('loan'));
     }
 }

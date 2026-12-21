@@ -52,4 +52,9 @@ class Loan extends Model
     {
         return $this->status === 'borrowed';
     }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(LoanReturn::class);
+    }
 }

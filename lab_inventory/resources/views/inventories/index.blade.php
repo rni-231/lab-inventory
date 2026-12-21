@@ -64,8 +64,8 @@
                                 <td>
                                     @if($item->photo)
                                         <img src="{{ asset('storage/'.$item->photo) }}"
-                                             width="55" height="55"
-                                             style="object-fit:cover">
+                                            alt="{{ $item->name }}"
+                                            class="inventory-thumbnail">
                                     @else
                                         -
                                     @endif
@@ -107,4 +107,16 @@
         </div>
     </div>
 </div>
+<style>
+    .inventory-thumbnail {
+        width: 100%;
+        max-width: 80px;
+        aspect-ratio: 1 / 1;
+        height: auto;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 6px;
+        display: block;
+    }
+</style>
 @endsection
