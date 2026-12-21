@@ -22,7 +22,7 @@ class UpdateUserRequest extends FormRequest
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($user),
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
             'nim' => [
                 'nullable',
