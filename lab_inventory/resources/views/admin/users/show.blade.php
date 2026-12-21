@@ -1,7 +1,6 @@
-
 @extends('layouts.app')
 
-@section('title', 'Detail Pengguna')
+@section('page-title', 'Detail Pengguna')
 
 @section('content')
 <div class="section-header">
@@ -27,6 +26,10 @@
                 <tr>
                     <th>NIM / NIDN</th>
                     <td>{{ $user->nim ?? '-' }}</td>
+                </tr>
+                <tr>
+                    <th>Nomor Telepon</th>
+                    <td>{{ $user->phone ?? '-' }}</td>
                 </tr>
                 <tr>
                     <th>Role</th>

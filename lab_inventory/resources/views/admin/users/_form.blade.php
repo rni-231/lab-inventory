@@ -37,16 +37,23 @@
 </div>
 
 <div class="form-group mb-3">
-    <label id="nomor-label">NIM / NIDN</label>
-    <input type="text" name="nim" id="nim"
+    <label id="nomor-label" id="identity-label">Nomor Identitas</label>
+
+    <input type="text"
+           name="nim"
+           id="nim"
+          
         class="form-control @error('nim') is-invalid @enderror"
         value="{{ old('nim', $user->nim ?? '') }}">
+
 
     @error('nim')
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 
-    <small class="text-muted">Wajib diisi jika role Mahasiswa.</small>
+    <small class="text-muted" id="identity-help">
+        Nomor identitas pengguna.
+    </small>
 </div>
 
 <div class="form-group mb-3">

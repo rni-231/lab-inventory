@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Ajukan Peminjaman')
@@ -28,7 +27,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('loans.store') }}" method="POST">
+            <form action="{{ route('loans.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
                 <div class="form-group">
@@ -92,6 +91,50 @@
                         onclick="addItem()">
                     <i class="fas fa-plus"></i> Tambah Barang
                 </button>
+
+                <hr>
+                <div class="form-group">
+                    <label>Surat Peminjaman Inventaris</label>
+
+                    <div class="alert alert-info">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-file-alt fa-2x mr-3"></i>
+
+                            <div>
+                                <strong>Template Surat Peminjaman</strong>
+                                <p class="mb-2">
+                                    Silakan buka template surat peminjaman
+                                    dan lengkapi dokumen sebelum mengirim pengajuan.
+                                </p>
+
+                                <a href="#"
+                                target="_blank"
+                                class="btn btn-primary btn-sm"
+                                onclick="alert('Template surat belum tersedia. Silakan hubungi admin.'); return false;">
+                                    <i class="fas fa-external-link-alt"></i>
+                                    Buka Surat Peminjaman
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+                <div class="form-group">
+                    <label for="loan_letter">Upload Surat Peminjaman *</label>
+
+                    <input type="file"
+                        name="loan_letter"
+                        id="loan_letter"
+                        class="form-control"
+                        accept=".pdf,.doc,.docx"
+                        required>
+
+                    <small class="form-text text-muted">
+                        Format yang diperbolehkan: PDF, DOC, DOCX.
+                        Ukuran maksimal 5 MB.
+                    </small>
+                </div>
 
                 <div class="form-group">
                     <label>Catatan</label>

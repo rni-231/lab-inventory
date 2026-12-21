@@ -19,6 +19,7 @@ class Loan extends Model
         'return_date',
         'actual_return_date',
         'notes',
+        'loan_letter_path',
     ];
 
     protected $casts = [
