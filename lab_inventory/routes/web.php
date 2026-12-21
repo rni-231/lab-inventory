@@ -41,13 +41,19 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
 // ==========================================
-// LOAN INDEX - ADMIN, MAHASISWA, DOSEN
+// PEMINJAMAN DAN RIWAYAT
+// ADMIN, MAHASISWA, DOSEN
 // ==========================================
 
 Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
+    // Halaman Peminjaman
     Route::get('/loans', [LoanController::class, 'index'])
         ->name('loans.index');
+
+    // Halaman Riwayat Peminjaman
+    Route::get('/loans/history', [LoanController::class, 'history'])
+        ->name('loans.history');
 
 });
 
@@ -73,10 +79,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // CRUD Pengguna
     Route::resource('users', UserController::class);
 
-    // ======================================
-    // MANAJEMEN PEMINJAMAN ADMIN
-    // ======================================
-
+    // Manajemen Peminjaman Admin
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
         ->name('loans.approve');
 
@@ -185,10 +188,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
-    // ======================================
-    // PENGAJUAN PEMINJAMAN MAHASISWA / DOSEN
-    // ======================================
-
+    // Pengajuan Peminjaman Mahasiswa / Dosen
     Route::get('/loans/create', [LoanController::class, 'create'])
         ->name('loans.create');
 

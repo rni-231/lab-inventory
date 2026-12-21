@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
+    // ==========================================
+    // DAFTAR PEMINJAMAN
+    // ==========================================
+
     public function index()
     {
         $query = Loan::with(['user', 'approver', 'items.inventory']);
@@ -22,6 +26,29 @@ class LoanController extends Controller
         return view('loans.index', compact('loans'));
     }
 
+    // ==========================================
+    // RIWAYAT PEMINJAMAN
+    // ==========================================
+
+    public function history()
+    {
+        $query = Loan::with(['user', 'approver', 'items.inventory']);
+
+        // Mahasiswa dan dosen hanya melihat riwayat sendiri.
+        // Admin dapat melihat seluruh riwayat.
+        if (auth()->user()->hasAnyRole(['mahasiswa', 'dosen'])) {
+            $query->where('user_id', auth()->id());
+        }
+
+        $loans = $query->latest()->paginate(10);
+
+        return view('loans.history', compact('loans'));
+    }
+
+    // ==========================================
+    // FORM PENGAJUAN PEMINJAMAN
+    // ==========================================
+
     public function create()
     {
         $inventories = Inventory::where('is_active', true)
@@ -31,6 +58,10 @@ class LoanController extends Controller
 
         return view('loans.create', compact('inventories'));
     }
+
+    // ==========================================
+    // SIMPAN PENGAJUAN PEMINJAMAN
+    // ==========================================
 
     public function store(Request $request)
     {
@@ -72,6 +103,10 @@ class LoanController extends Controller
             ->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
 
+    // ==========================================
+    // SETUJUI PEMINJAMAN
+    // ==========================================
+
     public function approve(Loan $loan)
     {
         DB::transaction(function () use ($loan) {
@@ -105,6 +140,10 @@ class LoanController extends Controller
         return back()->with('success', 'Peminjaman berhasil disetujui.');
     }
 
+    // ==========================================
+    // TOLAK PEMINJAMAN
+    // ==========================================
+
     public function reject(Loan $loan)
     {
         abort_unless($loan->status === 'pending', 422);
@@ -116,6 +155,10 @@ class LoanController extends Controller
 
         return back()->with('success', 'Peminjaman ditolak.');
     }
+
+    // ==========================================
+    // PROSES PENGEMBALIAN BARANG
+    // ==========================================
 
     public function returnItem(Loan $loan)
     {
