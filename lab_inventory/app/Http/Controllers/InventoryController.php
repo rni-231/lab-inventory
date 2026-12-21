@@ -200,31 +200,10 @@ class InventoryController extends Controller
             ],
 
             'name' => ['required', 'string', 'max:150'],
-<<<<<<< HEAD
             'category_id' => ['required', 'exists:categories,id'],
             'location_id' => ['required', 'exists:locations,id'],
             'total_quantity' => ['required', 'integer', 'min:1'],
-=======
 
-            'category_id' => [
-                'required',
-                'integer',
-                'exists:categories,id',
-            ],
-
-            'location_id' => [
-                'required',
-                'integer',
-                'exists:locations,id',
-            ],
-
-            'total_quantity' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
-
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
             'condition' => [
                 'required',
                 Rule::in(['baik', 'rusak_ringan', 'rusak_berat']),

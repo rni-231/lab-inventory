@@ -73,15 +73,8 @@
                         <option value="">-- Pilih Kategori --</option>
 
                         @foreach($categories as $category)
-<<<<<<< HEAD
-                            <option
-                                value="{{ $category->id }}"
-                                {{ old('category_id', $inventory->category_id ?? '') == $category->id ? 'selected' : '' }}
-                            >
-=======
                             <option value="{{ $category->id }}"
                                 {{ old('category_id', $inventory->category_id ?? '') == $category->id ? 'selected' : '' }}>
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
                                 {{ $category->name }}
                             </option>
                         @endforeach
@@ -94,25 +87,11 @@
                         <option value="">-- Pilih Lokasi --</option>
 
                         @foreach($locations as $location)
-<<<<<<< HEAD
-                            <option
-                                value="{{ $location->id }}"
-                                {{ old('location_id', $inventory->location_id ?? '') == $location->id ? 'selected' : '' }}
-                            >
-                                {{ $location->name }}
-                                @if($location->building)
-                                    - {{ $location->building }}
-                                @endif
-                                @if($location->floor)
-                                    - {{ $location->floor }}
-                                @endif
-=======
                             <option value="{{ $location->id }}"
                                 {{ old('location_id', $inventory->location_id ?? '') == $location->id ? 'selected' : '' }}>
                                 {{ $location->name }}
                                 ({{ $location->building ?? '-' }},
                                 {{ $location->floor ?? '-' }})
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
                             </option>
                         @endforeach
                     </select>
