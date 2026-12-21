@@ -1,6 +1,8 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AdminController;
@@ -40,19 +42,27 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
 // ==========================================
-// PEMINJAMAN DAN RIWAYAT
+// LOAN ROUTES
 // ADMIN, MAHASISWA, DOSEN
 // ==========================================
 
 Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
-    // Halaman Peminjaman
     Route::get('/loans', [LoanController::class, 'index'])
         ->name('loans.index');
 
-    // Halaman Riwayat Peminjaman
     Route::get('/loans/history', [LoanController::class, 'history'])
         ->name('loans.history');
+
+    // Route create diletakkan sebelum route {loan}.
+    // Hanya mahasiswa dan dosen yang dapat mengajukan.
+    Route::get('/loans/create', [LoanController::class, 'create'])
+        ->middleware('role:mahasiswa|dosen')
+        ->name('loans.create');
+
+    // Detail peminjaman dapat diakses admin dan pemilik pinjaman.
+    Route::get('/loans/{loan}', [LoanController::class, 'show'])
+        ->name('loans.show');
 
     Route::get('/loans/{loan}/letter', [LoanController::class, 'downloadLetter'])
         ->name('loans.letter');
@@ -64,12 +74,6 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 // ==========================================
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
-
-    Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
-        ->name('loans.return.form');
-        
-    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
-        ->name('loans.return');
 
     // Dashboard Admin
     Route::get('/admin/dashboard', function () {
@@ -87,7 +91,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             'users' => DB::table('users')->count(),
         ];
 
-        // Lima peminjaman terbaru
         $recentLoans = DB::table('loans')
             ->leftJoin('users', 'loans.user_id', '=', 'users.id')
             ->select(
@@ -106,8 +109,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             'recentLoans'
         ));
 
-        Route::resource('users', UserController::class);
-
     })->name('admin.dashboard');
 
     // CRUD Kategori
@@ -122,13 +123,19 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // CRUD Pengguna
     Route::resource('users', UserController::class);
 
-    // Manajemen Peminjaman Admin
+    // Persetujuan peminjaman
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
         ->name('loans.approve');
 
+    // Penolakan peminjaman
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
 
+    // Form pengembalian
+    Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
+        ->name('loans.return.form');
+
+    // Proses pengembalian
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
 
@@ -192,6 +199,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             'baik' => 'Baik',
             'rusak_ringan' => 'Rusak Ringan',
             'rusak_berat' => 'Rusak Berat',
+            'dalam_perbaikan' => 'Dalam Perbaikan',
         ];
 
         $conditionData = collect($conditionLabels)->map(
@@ -231,14 +239,8 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
-    // Pengajuan Peminjaman Mahasiswa / Dosen
-    Route::get('/loans/create', [LoanController::class, 'create'])
-        ->name('loans.create');
-
+    // Pengajuan peminjaman
     Route::post('/loans', [LoanController::class, 'store'])
         ->name('loans.store');
-    
-    Route::get('/loans/{loan}', [LoanController::class, 'show'])
-        ->name('loans.show');
 
 });

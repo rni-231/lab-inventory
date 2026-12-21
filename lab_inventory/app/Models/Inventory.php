@@ -19,6 +19,10 @@ class Inventory extends Model
         'description',
         'total_quantity',
         'available_quantity',
+        'good_quantity',
+        'light_damage_quantity',
+        'heavy_damage_quantity',
+        'repair_quantity',
         'condition',
         'photo',
         'desc_state',
@@ -28,6 +32,10 @@ class Inventory extends Model
     protected $casts = [
         'total_quantity' => 'integer',
         'available_quantity' => 'integer',
+        'good_quantity' => 'integer',
+        'light_damage_quantity' => 'integer',
+        'heavy_damage_quantity' => 'integer',
+        'repair_quantity' => 'integer',
         'is_active' => 'boolean',
     ];
 

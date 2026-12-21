@@ -62,7 +62,7 @@
                         name="name"
                         class="form-control"
                         value="{{ old('name', $inventory->name ?? '') }}"
-                        placeholder="Contoh: Mikroskop"
+                        placeholder="Contoh: Proyektor"
                         required
                     >
                 </div>
@@ -71,17 +71,11 @@
                     <label>Kategori</label>
                     <select name="category_id" class="form-control" required>
                         <option value="">-- Pilih Kategori --</option>
-
                         @foreach($categories as $category)
-<<<<<<< HEAD
                             <option
                                 value="{{ $category->id }}"
                                 {{ old('category_id', $inventory->category_id ?? '') == $category->id ? 'selected' : '' }}
                             >
-=======
-                            <option value="{{ $category->id }}"
-                                {{ old('category_id', $inventory->category_id ?? '') == $category->id ? 'selected' : '' }}>
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
                                 {{ $category->name }}
                             </option>
                         @endforeach
@@ -92,9 +86,7 @@
                     <label>Lokasi</label>
                     <select name="location_id" class="form-control" required>
                         <option value="">-- Pilih Lokasi --</option>
-
                         @foreach($locations as $location)
-<<<<<<< HEAD
                             <option
                                 value="{{ $location->id }}"
                                 {{ old('location_id', $inventory->location_id ?? '') == $location->id ? 'selected' : '' }}
@@ -106,49 +98,76 @@
                                 @if($location->floor)
                                     - {{ $location->floor }}
                                 @endif
-=======
-                            <option value="{{ $location->id }}"
-                                {{ old('location_id', $inventory->location_id ?? '') == $location->id ? 'selected' : '' }}>
-                                {{ $location->name }}
-                                ({{ $location->building ?? '-' }},
-                                {{ $location->floor ?? '-' }})
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
                             </option>
                         @endforeach
                     </select>
                 </div>
 
+                <hr>
+
+                <h5>Jumlah Barang Berdasarkan Kondisi</h5>
+                <p class="text-muted">
+                    Isi jumlah unit untuk setiap kondisi. Jumlah total akan dihitung dari keempat kolom berikut.
+                </p>
+
                 <div class="form-group">
-                    <label>Jumlah Barang</label>
+                    <label>Baik</label>
                     <input
                         type="number"
-                        name="total_quantity"
+                        name="good_quantity"
                         class="form-control"
-                        min="1"
-                        value="{{ old('total_quantity', $inventory->total_quantity ?? 1) }}"
+                        min="0"
+                        value="{{ old('good_quantity', $inventory->good_quantity ?? $inventory->total_quantity ?? 1) }}"
+                        required
+                    >
+                    <small class="text-muted">
+                        Termasuk unit baik yang sedang dipinjam.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label>Rusak Ringan</label>
+                    <input
+                        type="number"
+                        name="light_damage_quantity"
+                        class="form-control"
+                        min="0"
+                        value="{{ old('light_damage_quantity', $inventory->light_damage_quantity ?? 0) }}"
                         required
                     >
                 </div>
 
                 <div class="form-group">
-                    <label>Kondisi Barang</label>
-                    <select name="condition" class="form-control" required>
-                        <option value="baik"
-                            {{ old('condition', $inventory->condition ?? 'baik') == 'baik' ? 'selected' : '' }}>
-                            Baik
-                        </option>
-
-                        <option value="rusak_ringan"
-                            {{ old('condition', $inventory->condition ?? '') == 'rusak_ringan' ? 'selected' : '' }}>
-                            Rusak Ringan
-                        </option>
-
-                        <option value="rusak_berat"
-                            {{ old('condition', $inventory->condition ?? '') == 'rusak_berat' ? 'selected' : '' }}>
-                            Rusak Berat
-                        </option>
-                    </select>
+                    <label>Rusak Berat</label>
+                    <input
+                        type="number"
+                        name="heavy_damage_quantity"
+                        class="form-control"
+                        min="0"
+                        value="{{ old('heavy_damage_quantity', $inventory->heavy_damage_quantity ?? 0) }}"
+                        required
+                    >
                 </div>
+
+                <div class="form-group">
+                    <label>Dalam Perbaikan</label>
+                    <input
+                        type="number"
+                        name="repair_quantity"
+                        class="form-control"
+                        min="0"
+                        value="{{ old('repair_quantity', $inventory->repair_quantity ?? 0) }}"
+                        required
+                    >
+                </div>
+
+                <div class="alert alert-info">
+                    <strong>Catatan:</strong>
+                    Stok siap dipinjam hanya dihitung dari unit baik yang tidak sedang dipinjam.
+                    Unit rusak dan dalam perbaikan tidak tersedia untuk peminjaman.
+                </div>
+
+                <hr>
 
                 <div class="form-group">
                     <label>Foto Barang</label>

@@ -16,21 +16,29 @@ class StoreReturnRequest extends FormRequest
     {
         return [
             'items' => ['required', 'array', 'min:1'],
+
             'items.*.quantity' => [
                 'nullable',
                 'integer',
                 'min:0',
             ],
+
             'items.*.condition' => [
                 'nullable',
-                'in:baik,rusak_ringan,rusak_berat',
+                'in:baik,rusak_ringan,rusak_berat,dalam_perbaikan',
             ],
+
             'items.*.damage_notes' => [
                 'nullable',
                 'string',
                 'max:1000',
             ],
-            'notes' => ['nullable', 'string', 'max:2000'],
+
+            'notes' => [
+                'nullable',
+                'string',
+                'max:2000',
+            ],
         ];
     }
 

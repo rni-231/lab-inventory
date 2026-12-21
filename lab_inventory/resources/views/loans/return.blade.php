@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Form Pengembalian Barang')
@@ -19,10 +20,12 @@
 
             <div class="mb-4">
                 <p><strong>Peminjam:</strong> {{ $loan->user->name }}</p>
-                <p><strong>Tanggal Pinjam:</strong>
+                <p>
+                    <strong>Tanggal Pinjam:</strong>
                     {{ $loan->loan_date?->format('d-m-Y') ?? '-' }}
                 </p>
-                <p><strong>Tanggal Rencana Kembali:</strong>
+                <p>
+                    <strong>Tanggal Rencana Kembali:</strong>
                     {{ $loan->return_date?->format('d-m-Y') ?? '-' }}
                 </p>
             </div>
@@ -42,12 +45,14 @@
                 @csrf
 
                 <div class="table-responsive">
+
                     <button type="button"
                             class="btn btn-info btn-sm mb-3"
                             onclick="returnAllRemaining()">
                         <i class="fas fa-check-double"></i>
                         Kembalikan Semua Sisa Barang
                     </button>
+
                     <table class="table table-bordered table-striped">
 
                         <thead>
@@ -89,7 +94,7 @@
                                             class="form-control return-quantity"
                                             min="0"
                                             max="{{ $remaining }}"
-                                            value="0"
+                                            value="{{ old('items.'.$item->id.'.quantity', 0) }}"
                                             required
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
                                         >
@@ -98,13 +103,30 @@
                                     <td>
                                         <select
                                             name="items[{{ $item->id }}][condition]"
-                                            class="form-control"
+                                            class="form-control return-condition"
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
                                         >
                                             <option value="">Pilih kondisi</option>
-                                            <option value="baik">Baik</option>
-                                            <option value="rusak_ringan">Rusak Ringan</option>
-                                            <option value="rusak_berat">Rusak Berat</option>
+
+                                            <option value="baik"
+                                                @selected(old('items.'.$item->id.'.condition') === 'baik')>
+                                                Baik
+                                            </option>
+
+                                            <option value="rusak_ringan"
+                                                @selected(old('items.'.$item->id.'.condition') === 'rusak_ringan')>
+                                                Rusak Ringan
+                                            </option>
+
+                                            <option value="rusak_berat"
+                                                @selected(old('items.'.$item->id.'.condition') === 'rusak_berat')>
+                                                Rusak Berat
+                                            </option>
+
+                                            <option value="dalam_perbaikan"
+                                                @selected(old('items.'.$item->id.'.condition') === 'dalam_perbaikan')>
+                                                Dalam Perbaikan
+                                            </option>
                                         </select>
                                     </td>
 
@@ -115,7 +137,7 @@
                                             rows="2"
                                             placeholder="Catatan jika rusak..."
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
-                                        ></textarea>
+                                        >{{ old('items.'.$item->id.'.damage_notes') }}</textarea>
                                     </td>
                                 </tr>
 
@@ -127,6 +149,7 @@
 
                 <div class="form-group mt-4">
                     <label for="notes">Catatan Pengembalian</label>
+
                     <textarea
                         name="notes"
                         id="notes"
@@ -154,13 +177,22 @@
     </div>
 
 </div>
+
 <script>
     function returnAllRemaining() {
         document.querySelectorAll('.return-quantity').forEach(function(input) {
             if (!input.disabled) {
                 input.value = input.max;
+
+                const row = input.closest('tr');
+                const condition = row.querySelector('.return-condition');
+
+                if (condition && !condition.value) {
+                    condition.value = 'baik';
+                }
             }
         });
     }
 </script>
+
 @endsection

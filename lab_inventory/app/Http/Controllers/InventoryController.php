@@ -6,8 +6,10 @@ use App\Models\Category;
 use App\Models\Inventory;
 use App\Models\Location;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class InventoryController extends Controller
 {
@@ -19,14 +21,17 @@ class InventoryController extends Controller
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('code', 'like', "%{$search}%");
+                        ->orWhere('code', 'like', "%{$search}%");
                 });
             })
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-        return view('inventories.index', compact('inventories', 'search'));
+        return view('inventories.index', compact(
+            'inventories',
+            'search'
+        ));
     }
 
     public function create()
@@ -44,6 +49,19 @@ class InventoryController extends Controller
     {
         $data = $this->validated($request);
 
+        $good = $data['good_quantity'];
+        $light = $data['light_damage_quantity'];
+        $heavy = $data['heavy_damage_quantity'];
+        $repair = $data['repair_quantity'];
+
+        $total = $good + $light + $heavy + $repair;
+
+        if ($total < 1) {
+            throw ValidationException::withMessages([
+                'good_quantity' => 'Jumlah seluruh barang minimal harus 1.',
+            ]);
+        }
+
         $photo = null;
 
         if ($request->hasFile('photo')) {
@@ -57,9 +75,23 @@ class InventoryController extends Controller
             'category_id' => $data['category_id'],
             'location_id' => $data['location_id'],
             'description' => $data['description'] ?? null,
-            'total_quantity' => $data['total_quantity'],
-            'available_quantity' => $data['total_quantity'],
-            'condition' => $data['condition'],
+
+            // Perhitungan jumlah barang.
+            'total_quantity' => $total,
+            'available_quantity' => $good,
+            'good_quantity' => $good,
+            'light_damage_quantity' => $light,
+            'heavy_damage_quantity' => $heavy,
+            'repair_quantity' => $repair,
+
+            // Kondisi ringkasan inventaris.
+            'condition' => $this->summaryCondition(
+                $good,
+                $light,
+                $heavy,
+                $repair
+            ),
+
             'photo' => $photo,
             'desc_state' => $data['desc_state'] ?? null,
             'is_active' => $request->boolean('is_active'),
@@ -87,43 +119,95 @@ class InventoryController extends Controller
     {
         $data = $this->validated($request, $inventory);
 
-        $borrowedQuantity = $inventory->total_quantity
-            - $inventory->available_quantity;
+        $good = $data['good_quantity'];
+        $light = $data['light_damage_quantity'];
+        $heavy = $data['heavy_damage_quantity'];
+        $repair = $data['repair_quantity'];
 
-        if ($data['total_quantity'] < $borrowedQuantity) {
-            return back()->withInput()->withErrors([
-                'total_quantity' => 'Jumlah total tidak boleh lebih kecil dari jumlah barang yang sedang dipinjam.',
+        $total = $good + $light + $heavy + $repair;
+
+        if ($total < 1) {
+            throw ValidationException::withMessages([
+                'good_quantity' => 'Jumlah seluruh barang minimal harus 1.',
             ]);
         }
 
-        $photo = $inventory->photo;
+        DB::transaction(function () use (
+            $inventory,
+            $data,
+            $good,
+            $light,
+            $heavy,
+            $repair,
+            $total,
+            $request
+        ) {
+            $lockedInventory = Inventory::whereKey($inventory->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        if ($request->hasFile('photo')) {
-            $newPhoto = $request->file('photo')
-                ->store('inventories', 'public');
+            // Menghitung unit baik yang sedang dipinjam.
+            $borrowedQuantity = max(
+                0,
+                $lockedInventory->good_quantity
+                    - $lockedInventory->available_quantity
+            );
 
-            if ($newPhoto) {
-                if ($photo) {
-                    Storage::disk('public')->delete($photo);
-                }
-
-                $photo = $newPhoto;
+            // Unit yang sedang dipinjam tidak boleh dihilangkan
+            // dari jumlah unit baik.
+            if ($good < $borrowedQuantity) {
+                throw ValidationException::withMessages([
+                    'good_quantity' =>
+                        "Jumlah unit baik tidak boleh kurang dari {$borrowedQuantity}, karena unit tersebut sedang dipinjam.",
+                ]);
             }
-        }
 
-        $inventory->update([
-            'code' => $data['code'],
-            'name' => $data['name'],
-            'category_id' => $data['category_id'],
-            'location_id' => $data['location_id'],
-            'description' => $data['description'] ?? null,
-            'total_quantity' => $data['total_quantity'],
-            'available_quantity' => $data['total_quantity'] - $borrowedQuantity,
-            'condition' => $data['condition'],
-            'photo' => $photo,
-            'desc_state' => $data['desc_state'] ?? null,
-            'is_active' => $request->boolean('is_active'),
-        ]);
+            $photo = $lockedInventory->photo;
+
+            if ($request->hasFile('photo')) {
+                $newPhoto = $request->file('photo')
+                    ->store('inventories', 'public');
+
+                if ($newPhoto) {
+                    if ($photo) {
+                        Storage::disk('public')->delete($photo);
+                    }
+
+                    $photo = $newPhoto;
+                }
+            }
+
+            $lockedInventory->update([
+                'code' => $data['code'],
+                'name' => $data['name'],
+                'category_id' => $data['category_id'],
+                'location_id' => $data['location_id'],
+                'description' => $data['description'] ?? null,
+
+                // Jumlah total seluruh kondisi.
+                'total_quantity' => $total,
+
+                'good_quantity' => $good,
+                'light_damage_quantity' => $light,
+                'heavy_damage_quantity' => $heavy,
+                'repair_quantity' => $repair,
+
+                // Unit yang sedang dipinjam tetap dikurangi
+                // dari stok yang tersedia.
+                'available_quantity' => $good - $borrowedQuantity,
+
+                'condition' => $this->summaryCondition(
+                    $good,
+                    $light,
+                    $heavy,
+                    $repair
+                ),
+
+                'photo' => $photo,
+                'desc_state' => $data['desc_state'] ?? null,
+                'is_active' => $request->boolean('is_active'),
+            ]);
+        });
 
         return redirect()->route('inventories.index')
             ->with('success', 'Barang berhasil diperbarui.');
@@ -157,7 +241,7 @@ class InventoryController extends Controller
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('code', 'like', "%{$search}%");
+                        ->orWhere('code', 'like', "%{$search}%");
                 });
             })
             ->when(request('category'), function ($query, $category) {
@@ -184,6 +268,9 @@ class InventoryController extends Controller
         return view('user.inventories.show', compact('inventory'));
     }
 
+    /**
+     * Validasi data inventaris.
+     */
     private function validated(
         Request $request,
         ?Inventory $inventory = null
@@ -197,12 +284,11 @@ class InventoryController extends Controller
                     ->ignore($inventory?->id),
             ],
 
-            'name' => ['required', 'string', 'max:150'],
-<<<<<<< HEAD
-            'category_id' => ['required', 'exists:categories,id'],
-            'location_id' => ['required', 'exists:locations,id'],
-            'total_quantity' => ['required', 'integer', 'min:1'],
-=======
+            'name' => [
+                'required',
+                'string',
+                'max:150',
+            ],
 
             'category_id' => [
                 'required',
@@ -216,23 +302,74 @@ class InventoryController extends Controller
                 'exists:locations,id',
             ],
 
-            'total_quantity' => [
+            'good_quantity' => [
                 'required',
                 'integer',
-                'min:1',
+                'min:0',
             ],
 
->>>>>>> 7a46536d7a7c4a75049413b0a4d69827feeab7e8
-            'condition' => [
+            'light_damage_quantity' => [
                 'required',
-                Rule::in(['baik', 'rusak_ringan', 'rusak_berat']),
+                'integer',
+                'min:0',
             ],
 
-            'photo' => ['nullable', 'image', 'max:2048'],
+            'heavy_damage_quantity' => [
+                'required',
+                'integer',
+                'min:0',
+            ],
 
-            'description' => ['nullable', 'string'],
+            'repair_quantity' => [
+                'required',
+                'integer',
+                'min:0',
+            ],
 
-            'desc_state' => ['nullable', 'string', 'max:255'],
+            'photo' => [
+                'nullable',
+                'image',
+                'max:2048',
+            ],
+
+            'description' => [
+                'nullable',
+                'string',
+            ],
+
+            'desc_state' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
         ]);
+    }
+
+    /**
+     * Menentukan kondisi ringkasan inventaris.
+     */
+    private function summaryCondition(
+        int $good,
+        int $light,
+        int $heavy,
+        int $repair
+    ): string {
+        if ($good > 0) {
+            return 'baik';
+        }
+
+        if ($light > 0) {
+            return 'rusak_ringan';
+        }
+
+        if ($heavy > 0) {
+            return 'rusak_berat';
+        }
+
+        if ($repair > 0) {
+            return 'dalam_perbaikan';
+        }
+
+        return 'baik';
     }
 }

@@ -43,6 +43,11 @@ class Loan extends Model
         return $this->hasMany(LoanItem::class);
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(LoanReturn::class);
+    }
+
     public function isPending(): bool
     {
         return $this->status === 'pending';
@@ -50,11 +55,14 @@ class Loan extends Model
 
     public function isBorrowed(): bool
     {
-        return $this->status === 'borrowed';
+        return in_array($this->status, [
+            'borrowed',
+            'partially_returned',
+        ]);
     }
 
-    public function returns(): HasMany
+    public function isReturned(): bool
     {
-        return $this->hasMany(LoanReturn::class);
+        return $this->status === 'returned';
     }
 }

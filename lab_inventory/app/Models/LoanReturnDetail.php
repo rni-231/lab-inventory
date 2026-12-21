@@ -10,6 +10,13 @@ class LoanReturnDetail extends Model
 {
     use HasFactory;
 
+    public const CONDITIONS = [
+        'baik',
+        'rusak_ringan',
+        'rusak_berat',
+        'dalam_perbaikan',
+    ];
+
     protected $fillable = [
         'loan_return_id',
         'loan_item_id',
