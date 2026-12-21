@@ -75,51 +75,32 @@
 
                 <div class="form-group">
                     <label>Kategori</label>
-                    <input
-                        type="text"
-                        name="category_name"
-                        class="form-control"
-                        value="{{ old('category_name', $categoryName) }}"
-                        placeholder="Contoh: Alat Laboratorium"
-                        required
-                    >
-                    <small class="text-muted">
-                        Kategori akan dibuat otomatis jika belum tersedia.
-                    </small>
+                    <select name="category_id" class="form-control" required>
+                        <option value="">-- Pilih Kategori --</option>
+
+                        @foreach($categories as $category)
+                            <option value="{{ $category->id }}"
+                                {{ old('category_id', $inventory->category_id ?? '') == $category->id ? 'selected' : '' }}>
+                                {{ $category->name }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="form-group">
-                    <label>Nama Lokasi</label>
-                    <input
-                        type="text"
-                        name="location_name"
-                        class="form-control"
-                        value="{{ old('location_name', $locationName) }}"
-                        placeholder="Contoh: Laboratorium Komputer"
-                        required
-                    >
-                </div>
+                    <label>Lokasi</label>
+                    <select name="location_id" class="form-control" required>
+                        <option value="">-- Pilih Lokasi --</option>
 
-                <div class="form-group">
-                    <label>Gedung</label>
-                    <input
-                        type="text"
-                        name="building"
-                        class="form-control"
-                        value="{{ old('building', $buildingName) }}"
-                        placeholder="Contoh: Gedung A"
-                    >
-                </div>
-
-                <div class="form-group">
-                    <label>Lantai</label>
-                    <input
-                        type="text"
-                        name="floor"
-                        class="form-control"
-                        value="{{ old('floor', $floorName) }}"
-                        placeholder="Contoh: Lantai 2"
-                    >
+                        @foreach($locations as $location)
+                            <option value="{{ $location->id }}"
+                                {{ old('location_id', $inventory->location_id ?? '') == $location->id ? 'selected' : '' }}>
+                                {{ $location->name }}
+                                ({{ $location->building ?? '-' }},
+                                {{ $location->floor ?? '-' }})
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="form-group">

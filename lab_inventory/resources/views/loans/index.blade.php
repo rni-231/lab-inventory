@@ -86,6 +86,10 @@
                         <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>
                             Ditolak
                         </option>
+                        <option value="partially_returned"
+                            {{ request('status') == 'partially_returned' ? 'selected' : '' }}>
+                            Dikembalikan Sebagian
+                        </option>
                         <option value="returned" {{ request('status') == 'returned' ? 'selected' : '' }}>
                             Sudah Dikembalikan
                         </option>
@@ -187,6 +191,7 @@
                                             'rejected' => ['Ditolak', 'danger'],
                                             'returned' => ['Sudah Dikembalikan', 'success'],
                                             'overdue' => ['Terlambat', 'danger'],
+                                            'partially_returned' => ['Dikembalikan Sebagian', 'warning'],
                                         ];
 
                                         [$statusLabel, $statusClass] =
@@ -242,20 +247,12 @@
                                                 </button>
                                             </form>
 
-                                        @elseif($loan->status === 'borrowed')
-
-                                            {{-- Confirm return --}}
-                                            <form action="{{ route('loans.return', $loan->id) }}"
-                                                  method="POST"
-                                                  class="d-inline">
-                                                @csrf
-
-                                                <button type="submit"
-                                                        class="btn btn-primary btn-sm"
-                                                        onclick="return confirm('Konfirmasi barang sudah dikembalikan?')">
-                                                    Kembalikan
-                                                </button>
-                                            </form>
+                                        @elseif(in_array($loan->status, ['borrowed', 'partially_returned']))
+                                            <a href="{{ route('loans.return.form', $loan->id) }}"
+                                            class="btn btn-primary btn-sm">
+                                                <i class="fas fa-undo"></i>
+                                                Kembalikan
+                                            </a>                                    
 
                                         @else
                                             -
