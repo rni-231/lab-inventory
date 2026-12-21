@@ -9,40 +9,46 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Loan extends Model
 {
-  use HasFactory;
+    use HasFactory;
 
-  protected $fillable = [
-  'user_id', 'code', 'borrow_date', 'return_date',
-  'status', 'note', 'approved_by',
-  ];
+    protected $fillable = [
+        'user_id',
+        'approver_id',
+        'status',
+        'loan_date',
+        'return_date',
+        'actual_return_date',
+        'notes',
+    ];
 
-  protected $casts = [
-  'borrow_date' => 'date',
-  'return_date' => 'date',
-  ];
+    protected $casts = [
+        'loan_date' => 'date',
+        'return_date' => 'date',
+        'actual_return_date' => 'date',
+    ];
 
-  public function user(): BelongsTo
-  {
-  return $this->belongsTo(User::class);
-  }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
-  public function approver(): BelongsTo
-  {
-  return $this->belongsTo(User::class, 'approver_id');
-  }
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approver_id');
+    }
 
-  public function items(): HasMany
-  {
-  return $this->hasMany(LoanItem::class);
-  }
+    public function items(): HasMany
+    {
+        return $this->hasMany(LoanItem::class);
+    }
 
-  public function isPending(): bool
-  {
-  return $this->status === 'pending';
-  }
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
 
-  public function isBorrowed(): bool
-  {
-  return $this->status === 'borrowed';
-  }
+    public function isBorrowed(): bool
+    {
+        return $this->status === 'borrowed';
+    }
 }

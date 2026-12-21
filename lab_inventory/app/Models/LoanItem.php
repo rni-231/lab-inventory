@@ -8,22 +8,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LoanItem extends Model
 {
-  use HasFactory;
+    use HasFactory;
 
-  protected $fillable = ['loan_id', 'inventory_id', 'qty', 'returned_at'];
+    protected $fillable = [
+        'loan_id',
+        'inventory_id',
+        'quantity',
+        'condition_before',
+        'condition_after',
+    ];
 
-  protected $casts = [
-  'returned_at' => 'datetime',
-  'qty' => 'integer',
-  ];
+    protected $casts = [
+        'quantity' => 'integer',
+    ];
 
-  public function loan(): BelongsTo
-  {
-  return $this->belongsTo(Loan::class);
-  }
+    public function loan(): BelongsTo
+    {
+        return $this->belongsTo(Loan::class);
+    }
 
-  public function inventory(): BelongsTo
-  {
-  return $this->belongsTo(Inventory::class);
-  }
+    public function inventory(): BelongsTo
+    {
+        return $this->belongsTo(Inventory::class);
+    }
 }

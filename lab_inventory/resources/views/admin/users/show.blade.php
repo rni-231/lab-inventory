@@ -25,7 +25,7 @@
                     <td>{{ $user->email }}</td>
                 </tr>
                 <tr>
-                    <th>NIM</th>
+                    <th>NIM / NIDN</th>
                     <td>{{ $user->nim ?? '-' }}</td>
                 </tr>
                 <tr>

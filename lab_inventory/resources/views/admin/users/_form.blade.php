@@ -38,7 +38,7 @@
 </div>
 
 <div class="form-group">
-    <label>NIM</label>
+    <label>NIM / NIDN</label>
     <input type="text" name="nim" id="nim" class="form-control"
            value="{{ old('nim', $user->nim ?? '') }}">
     <small class="text-muted">Wajib diisi jika role Mahasiswa.</small>

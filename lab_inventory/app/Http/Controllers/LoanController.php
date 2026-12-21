@@ -6,109 +6,141 @@ use App\Models\Inventory;
 use App\Models\Loan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class LoanController extends Controller
 {
     public function index()
     {
-        $loans = Loan::with(['user', 'items.inventory'])
-            ->when(auth()->user()->hasRole('peminjam'),
-                fn ($q) => $q->where('user_id', auth()->id()))
-            ->latest()
-            ->paginate(10);
+        $query = Loan::with(['user', 'approver', 'items.inventory']);
+
+        if (auth()->user()->hasAnyRole(['mahasiswa', 'dosen'])) {
+            $query->where('user_id', auth()->id());
+        }
+
+        $loans = $query->latest()->paginate(10);
 
         return view('loans.index', compact('loans'));
     }
 
     public function create()
     {
-        return view('loans.create', [
-            'inventories' => Inventory::orderBy('name')->get(),
-        ]);
+        $inventories = Inventory::where('is_active', true)
+            ->where('available_quantity', '>', 0)
+            ->orderBy('name')
+            ->get();
+
+        return view('loans.create', compact('inventories'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'items' => ['required', 'array', 'min:1'],
-            'items.*.inventory_id' => ['required', 'exists:inventories,id'],
-            'items.*.qty' => ['required', 'integer', 'min:1'],
-            'borrow_date' => ['required', 'date', 'after_or_equal:today'],
-            'return_date' => ['required', 'date', 'after:borrow_date'],
-            'note' => ['nullable', 'string'],
+            'items.*.inventory_id' => [
+                'required',
+                'exists:inventories,id'
+            ],
+            'items.*.quantity' => [
+                'required',
+                'integer',
+                'min:1'
+            ],
+            'loan_date' => ['required', 'date', 'after_or_equal:today'],
+            'return_date' => ['required', 'date', 'after:loan_date'],
+            'notes' => ['nullable', 'string'],
         ]);
 
-        DB::transaction(function () use ($request) {
+        DB::transaction(function () use ($validated) {
             $loan = Loan::create([
                 'user_id' => auth()->id(),
-                'code' => 'LN-' . strtoupper(Str::random(8)),
-                'borrow_date' => $request->borrow_date,
-                'return_date' => $request->return_date,
+                'loan_date' => $validated['loan_date'],
+                'return_date' => $validated['return_date'],
                 'status' => 'pending',
-                'note' => $request->note,
+                'notes' => $validated['notes'] ?? null,
             ]);
 
-            foreach ($request->items as $item) {
+            foreach ($validated['items'] as $item) {
                 $loan->items()->create([
                     'inventory_id' => $item['inventory_id'],
-                    'qty' => $item['qty'],
+                    'quantity' => $item['quantity'],
+                    'condition_before' => 'baik',
                 ]);
             }
         });
 
         return redirect()->route('loans.index')
-            ->with('success', 'Pengajuan peminjaman terkirim, menunggu approval.');
+            ->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
 
     public function approve(Loan $loan)
     {
-        abort_unless($loan->isPending(), 422, 'Status tidak valid.');
-
         DB::transaction(function () use ($loan) {
-            foreach ($loan->items as $item) {
-                $inventory = $item->inventory;
+            $loan = Loan::whereKey($loan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                if ($inventory->quantity < $item->qty) {
-                    abort(422, "Stok {$inventory->name} tidak cukup.");
+            abort_unless($loan->status === 'pending', 422);
+
+            foreach ($loan->items as $item) {
+                $inventory = Inventory::whereKey($item->inventory_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($inventory->available_quantity < $item->quantity) {
+                    abort(422, "Stok {$inventory->name} tidak mencukupi.");
                 }
 
-                $inventory->decrement('quantity', $item->qty);
+                $inventory->decrement(
+                    'available_quantity',
+                    $item->quantity
+                );
             }
 
             $loan->update([
                 'status' => 'borrowed',
-                'approved_by' => auth()->id(),
+                'approver_id' => auth()->id(),
             ]);
         });
 
-        return back()->with('success', 'Peminjaman disetujui.');
+        return back()->with('success', 'Peminjaman berhasil disetujui.');
     }
 
     public function reject(Loan $loan)
     {
-        abort_unless($loan->isPending(), 422, 'Status tidak valid.');
+        abort_unless($loan->status === 'pending', 422);
 
-        $loan->update(['status' => 'rejected', 'approved_by' => auth()->id()]);
+        $loan->update([
+            'status' => 'rejected',
+            'approver_id' => auth()->id(),
+        ]);
 
         return back()->with('success', 'Peminjaman ditolak.');
     }
 
     public function returnItem(Loan $loan)
     {
-        abort_unless($loan->isBorrowed(), 422, 'Status tidak valid.');
-
         DB::transaction(function () use ($loan) {
-            foreach ($loan->items as $item) {
-                if ($item->returned_at) {
-                    continue;
-                }
+            $loan = Loan::whereKey($loan->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                $item->inventory->increment('quantity', $item->qty);
-                $item->update(['returned_at' => now()]);
+            abort_unless($loan->status === 'borrowed', 422);
+
+            foreach ($loan->items as $item) {
+                $inventory = Inventory::whereKey($item->inventory_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $inventory->increment(
+                    'available_quantity',
+                    $item->quantity
+                );
             }
 
-            $loan->update(['status' => 'returned']);
+            $loan->update([
+                'status' => 'returned',
+                'actual_return_date' => now()->toDateString(),
+            ]);
         });
 
         return back()->with('success', 'Barang berhasil dikembalikan.');

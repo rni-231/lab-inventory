@@ -8,12 +8,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Location extends Model
 {
-  use HasFactory;
+    use HasFactory;
 
-  protected $fillable = ['name', 'code', 'description'];
+    protected $fillable = [
+        'name',
+        'building',
+        'floor',
+        'description',
+    ];
 
-  public function inventories(): HasMany
-  {
-  return $this->hasMany(Inventory::class);
-  }
+    public function inventories(): HasMany
+    {
+        return $this->hasMany(Inventory::class);
+    }
 }

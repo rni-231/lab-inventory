@@ -30,7 +30,7 @@
                     <tr>
                         <th>No.</th>
                         <th>Nama</th>
-                        <th>NIM</th>
+                        <th>NIM / NIDN</th>
                         <th>Email</th>
                         <th>Role</th>
                         <th>Aksi</th>

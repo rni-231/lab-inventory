@@ -10,6 +10,7 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\InventoryExportController;
+use App\Http\Controllers\LoanController;
 
 use App\Models\Inventory;
 use App\Models\Category;
@@ -38,6 +39,17 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// ==========================================
+// LOAN INDEX - ADMIN, MAHASISWA, DOSEN
+// ==========================================
+
+Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
+
+    Route::get('/loans', [LoanController::class, 'index'])
+        ->name('loans.index');
+
+});
 
 // ==========================================
 // ADMIN ROUTES
@@ -94,6 +106,19 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // CRUD Pengguna
     Route::resource('users', UserController::class);
 
+    // ======================================
+    // MANAJEMEN PEMINJAMAN ADMIN
+    // ======================================
+
+    Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
+        ->name('loans.approve');
+
+    Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
+        ->name('loans.reject');
+
+    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
+        ->name('loans.return');
+
 });
 
 // ==========================================
@@ -102,12 +127,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
+    // Dashboard User
     Route::get('/user/dashboard', function () {
 
-        // Inventaris aktif
         $activeItems = Inventory::where('is_active', true);
 
-        // Inventaris tersedia
         $availableItems = (clone $activeItems)
             ->where('available_quantity', '>', 0);
 
@@ -116,21 +140,17 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         $availableQuantity = (clone $availableItems)
             ->sum('available_quantity');
 
-        // Total jenis inventaris aktif
         $totalInventoryCount = (clone $activeItems)->count();
 
-        // Inventaris yang tidak tersedia
         $unavailableCount = (clone $activeItems)
             ->where('available_quantity', '<=', 0)
             ->count();
 
-        // Jumlah kategori yang memiliki inventaris tersedia
         $categoryCount = Category::whereHas('inventories', function ($query) {
             $query->where('is_active', true)
                 ->where('available_quantity', '>', 0);
         })->count();
 
-        // Lima inventaris terbaru
         $inventories = Inventory::with(['category', 'location'])
             ->where('is_active', true)
             ->where('available_quantity', '>', 0)
@@ -138,7 +158,6 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             ->take(5)
             ->get();
 
-        // Statistik inventaris berdasarkan kategori
         $categoryStats = Category::whereHas('inventories', function ($query) {
             $query->where('is_active', true);
         })
@@ -151,7 +170,6 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         $categoryLabels = $categoryStats->pluck('name');
         $categoryData = $categoryStats->pluck('inventory_count');
 
-        // Statistik berdasarkan kondisi
         $conditionCounts = (clone $activeItems)
             ->selectRaw('`condition`, COUNT(*) as total')
             ->groupBy('condition')
@@ -192,12 +210,22 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
         ->name('user.inventories.export.pdf');
 
-    // Daftar inventaris untuk mahasiswa dan dosen
+    // Daftar inventaris
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');
 
     // Detail inventaris
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
+
+    // ======================================
+    // PENGAJUAN PEMINJAMAN MAHASISWA / DOSEN
+    // ======================================
+
+    Route::get('/loans/create', [LoanController::class, 'create'])
+        ->name('loans.create');
+
+    Route::post('/loans', [LoanController::class, 'store'])
+        ->name('loans.store');
 
 });
