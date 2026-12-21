@@ -9,7 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+<<<<<<< HEAD
 use Illuminate\Validation\ValidationException;
+=======
+use App\Http\Requests\StoreInventoryRequest;
+use App\Http\Requests\UpdateInventoryRequest;
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
 
 class InventoryController extends Controller
 {
@@ -45,9 +50,9 @@ class InventoryController extends Controller
         ));
     }
 
-    public function store(Request $request)
+    public function store(StoreInventoryRequest $request)
     {
-        $data = $this->validated($request);
+        $data = $request->validated();
 
         $good = $data['good_quantity'];
         $light = $data['light_damage_quantity'];
@@ -115,9 +120,9 @@ class InventoryController extends Controller
         ));
     }
 
-    public function update(Request $request, Inventory $inventory)
+    public function update(UpdateInventoryRequest $request, Inventory $inventory)
     {
-        $data = $this->validated($request, $inventory);
+        $data = $request->validated();
 
         $good = $data['good_quantity'];
         $light = $data['light_damage_quantity'];
@@ -284,6 +289,7 @@ class InventoryController extends Controller
                     ->ignore($inventory?->id),
             ],
 
+<<<<<<< HEAD
             'name' => [
                 'required',
                 'string',
@@ -309,6 +315,14 @@ class InventoryController extends Controller
             ],
 
             'light_damage_quantity' => [
+=======
+            'name' => ['required', 'string', 'max:150'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'location_id' => ['required', 'exists:locations,id'],
+            'total_quantity' => ['required', 'integer', 'min:1'],
+
+            'condition' => [
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
                 'required',
                 'integer',
                 'min:0',

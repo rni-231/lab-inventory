@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Location;
 use App\Models\Inventory;
+use App\Http\Requests\StoreLocationRequest;
+use App\Http\Requests\UpdateLocationRequest;
 use Illuminate\Http\Request;
 
 class LocationController extends Controller
@@ -22,14 +24,9 @@ class LocationController extends Controller
         return view('locations.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreLocationRequest $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'building' => ['nullable', 'string', 'max:255'],
-            'floor' => ['nullable', 'string', 'max:100'],
-            'description' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         Location::create($validated);
 
@@ -47,14 +44,9 @@ class LocationController extends Controller
         return view('locations.edit', compact('location'));
     }
 
-    public function update(Request $request, Location $location)
+    public function update(UpdateLocationRequest $request, Location $location)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'building' => ['nullable', 'string', 'max:255'],
-            'floor' => ['nullable', 'string', 'max:100'],
-            'description' => ['nullable', 'string'],
-        ]);
+        $validated = $request->validated();
 
         $location->update($validated);
 

@@ -114,6 +114,13 @@
                             </a>
                         </li>
 
+                        <li class="nav-item">
+                            <a href="{{ route('admin.inventories.damaged') }}">
+                                <i class="fas fa-tools"></i>
+                                <span>Perbaikan Barang</span>
+                            </a>
+                        </li>
+
                         <li>
                             <a class="nav-link" href="{{ route('categories.index') }}">
                                 <i class="fas fa-tags"></i>
@@ -148,6 +155,13 @@
                             <a class="nav-link" href="{{ route('loans.history') }}">
                                 <i class="fas fa-history"></i>
                                 <span>Riwayat Peminjaman</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a href="{{ route('admin.inventories.repair-history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Riwayat Perbaikan</span>
                             </a>
                         </li>
 

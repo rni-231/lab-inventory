@@ -12,7 +12,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\InventoryExportController;
 use App\Http\Controllers\LoanController;
-
+use App\Http\Controllers\InventoryRepairController;
 use App\Models\Inventory;
 use App\Models\Category;
 
@@ -75,6 +75,24 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
+<<<<<<< HEAD
+=======
+    Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
+        ->name('loans.return.form');
+        
+    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
+        ->name('loans.return');
+    // Manajemen Perbaikan Inventaris
+    Route::get('/admin/inventories/damaged', [InventoryRepairController::class, 'index'])
+        ->name('admin.inventories.damaged');
+
+    Route::post('/admin/inventories/{inventory}/repair', [InventoryRepairController::class, 'repair'])
+        ->name('admin.inventories.repair');
+
+    Route::get('/admin/inventories/repair-history', [InventoryRepairController::class, 'history'])
+        ->name('admin.inventories.repair-history');
+
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
     // Dashboard Admin
     Route::get('/admin/dashboard', function () {
 
@@ -131,6 +149,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
 
+<<<<<<< HEAD
     // Form pengembalian
     Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
         ->name('loans.return.form');
@@ -139,6 +158,8 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
 
+=======
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
 });
 
 // ==========================================

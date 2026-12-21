@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreReturnRequest;
 use App\Models\Inventory;
 use App\Models\Loan;
+<<<<<<< HEAD
 use App\Models\LoanItem;
 use App\Models\LoanReturn;
 use App\Models\LoanReturnDetail;
@@ -13,6 +14,15 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+=======
+use Illuminate\Validation\Rule;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Http\Requests\StoreReturnRequest;
+use App\Models\LoanReturn;
+use App\Models\LoanReturnDetail;
+use App\Http\Requests\StoreLoanRequest;
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
 
 class LoanController extends Controller
 {
@@ -21,6 +31,7 @@ class LoanController extends Controller
      */
     public function index(Request $request)
     {
+<<<<<<< HEAD
         $query = Loan::with([
             'user',
             'approver',
@@ -37,13 +48,91 @@ class LoanController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
+=======
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => [
+                'nullable',
+                Rule::in([
+                    'pending',
+                    'approved',
+                    'borrowed',
+                    'rejected',
+                    'partially_returned',
+                    'returned',
+                    'overdue',
+                ]),
+            ],
+            'borrower' => ['nullable', 'string', 'max:255'],
+            'borrower_type' => [
+                'nullable',
+                Rule::in(['mahasiswa', 'dosen']),
+            ],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $isAdmin = auth()->user()->hasRole('admin');
+
+        $query = Loan::with(['user', 'approver', 'items.inventory']);
+
+        // Users can only see their own borrowing records.
+        if (!$isAdmin) {
+            $query->where('user_id', auth()->id());
+        }
+
+        // Filter by status.
+        if (!empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        // Search inventory name or code.
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
 
             $query->whereHas('user', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+<<<<<<< HEAD
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
+=======
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        // Admin-only borrower search.
+        if ($isAdmin && !empty($validated['borrower'])) {
+            $borrower = $validated['borrower'];
+
+            $query->whereHas('user', function ($q) use ($borrower) {
+                $q->where('name', 'like', "%{$borrower}%")
+                    ->orWhere('email', 'like', "%{$borrower}%")
+                    ->orWhere('nim', 'like', "%{$borrower}%");
+            });
+        }
+
+        // Admin-only borrower type.
+        if ($isAdmin && !empty($validated['borrower_type'])) {
+            $type = $validated['borrower_type'];
+
+            $query->whereHas('user.roles', function ($q) use ($type) {
+                $q->where('name', $type);
+            });
+        }
+
+        // Date range.
+        if (!empty($validated['date_from'])) {
+            $query->whereDate('loan_date', '>=', $validated['date_from']);
+        }
+
+        if (!empty($validated['date_to'])) {
+            $query->whereDate('loan_date', '<=', $validated['date_to']);
+        }
+
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
         $loans = $query->latest()
             ->paginate(10)
             ->withQueryString();
@@ -51,6 +140,7 @@ class LoanController extends Controller
         return view('loans.index', compact('loans'));
     }
 
+<<<<<<< HEAD
     /**
      * Riwayat peminjaman.
      */
@@ -79,6 +169,84 @@ class LoanController extends Controller
             });
         }
 
+=======
+    // ==========================================
+    // RIWAYAT PEMINJAMAN
+    // ==========================================
+
+    public function history(Request $request)
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'status' => [
+                'nullable',
+                Rule::in([
+                    'pending',
+                    'approved',
+                    'borrowed',
+                    'rejected',
+                    'partially_returned',
+                    'returned',
+                    'overdue',
+                ]),
+            ],
+            'borrower' => ['nullable', 'string', 'max:255'],
+            'borrower_type' => [
+                'nullable',
+                Rule::in(['mahasiswa', 'dosen']),
+            ],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $isAdmin = auth()->user()->hasRole('admin');
+
+        $query = Loan::with(['user', 'approver', 'items.inventory']);
+
+        if (!$isAdmin) {
+            $query->where('user_id', auth()->id());
+        }
+
+        if (!empty($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        if (!empty($validated['search'])) {
+            $search = $validated['search'];
+
+            $query->whereHas('items.inventory', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        if ($isAdmin && !empty($validated['borrower'])) {
+            $borrower = $validated['borrower'];
+
+            $query->whereHas('user', function ($q) use ($borrower) {
+                $q->where('name', 'like', "%{$borrower}%")
+                    ->orWhere('email', 'like', "%{$borrower}%")
+                    ->orWhere('nim', 'like', "%{$borrower}%");
+            });
+        }
+
+        if ($isAdmin && !empty($validated['borrower_type'])) {
+            $type = $validated['borrower_type'];
+
+            $query->whereHas('user.roles', function ($q) use ($type) {
+                $q->where('name', $type);
+            });
+        }
+
+        if (!empty($validated['date_from'])) {
+            $query->whereDate('loan_date', '>=', $validated['date_from']);
+        }
+
+        if (!empty($validated['date_to'])) {
+            $query->whereDate('loan_date', '<=', $validated['date_to']);
+        }
+
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
         $loans = $query->latest()
             ->paginate(10)
             ->withQueryString();
@@ -100,6 +268,7 @@ class LoanController extends Controller
         return view('loans.create', compact('inventories'));
     }
 
+<<<<<<< HEAD
     /**
      * Menyimpan pengajuan peminjaman.
      */
@@ -139,10 +308,64 @@ class LoanController extends Controller
 
         $letterPath = $request->file('loan_letter')
             ->store('loan-letters', 'public');
+=======
+    // ==========================================
+    // SIMPAN PENGAJUAN PEMINJAMAN
+    // ==========================================
+
+    
+    
+    public function store(StoreLoanRequest $request)
+    {
+        $validated = $request->validated();
+
+        // Simpan surat peminjaman.
+        $filePath = $request->file('loan_letter')
+            ->store('loan-letters');
+
+        if (!$filePath) {
+            throw ValidationException::withMessages([
+                'loan_letter' => 'Gagal menyimpan surat peminjaman.',
+            ]);
+        }
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
 
         try {
             DB::transaction(function () use ($validated, $letterPath) {
 
+<<<<<<< HEAD
+=======
+                // Ambil inventaris dan kunci baris selama transaksi.
+                $inventoryIds = collect($validated['items'])
+                    ->pluck('inventory_id')
+                    ->unique()
+                    ->values();
+
+                $inventories = Inventory::whereIn('id', $inventoryIds)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                foreach ($validated['items'] as $index => $item) {
+                    $inventory = $inventories->get($item['inventory_id']);
+
+                    if (!$inventory || !$inventory->is_active) {
+                        throw ValidationException::withMessages([
+                            "items.$index.inventory_id" =>
+                                'Barang tidak aktif atau tidak ditemukan.',
+                        ]);
+                    }
+
+                    if ($item['quantity'] > $inventory->available_quantity) {
+                        throw ValidationException::withMessages([
+                            "items.$index.quantity" =>
+                                "Stok {$inventory->name} tidak mencukupi. Stok tersedia: {$inventory->available_quantity}.",
+                        ]);
+                    }
+                }
+
+                // Buat pengajuan peminjaman.
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
                 $loan = Loan::create([
                     'user_id' => Auth::id(),
                     'status' => 'pending',
@@ -180,7 +403,13 @@ class LoanController extends Controller
                 }
             });
         } catch (\Throwable $e) {
+<<<<<<< HEAD
             Storage::disk('public')->delete($letterPath);
+=======
+            // Hapus surat jika transaksi database gagal.
+            Storage::delete($filePath);
+
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
             throw $e;
         }
 
@@ -189,9 +418,18 @@ class LoanController extends Controller
             ->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
 
+<<<<<<< HEAD
     /**
      * Menyetujui pengajuan peminjaman.
      */
+=======
+
+
+    // ==========================================
+    // SETUJUI PEMINJAMAN
+    // ==========================================
+
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
     public function approve(Loan $loan)
     {
         DB::transaction(function () use ($loan) {
@@ -428,6 +666,7 @@ class LoanController extends Controller
                     $quantity
                 );
 
+<<<<<<< HEAD
                 if ($condition === 'baik') {
 
                     // Pastikan stok tersedia tidak melebihi jumlah unit baik.
@@ -475,6 +714,17 @@ class LoanController extends Controller
                             $quantity
                         );
                     }
+=======
+                // Hanya barang berkondisi baik yang masuk stok tersedia.
+                $inventory = Inventory::whereKey($item->inventory_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($condition === 'baik') {
+                    $inventory->increment('available_quantity', $quantity);
+                } else {
+                    $inventory->increment('damaged_quantity', $quantity);
+>>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
                 }
 
                 // Perbarui jumlah keseluruhan barang.
