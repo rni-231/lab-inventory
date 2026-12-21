@@ -31,22 +31,18 @@ class InventoryController extends Controller
 
     public function create()
     {
-        return view('inventories.create');
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
+
+        return view('inventories.create', compact(
+            'categories',
+            'locations'
+        ));
     }
 
     public function store(Request $request)
     {
         $data = $this->validated($request);
-
-        $category = Category::firstOrCreate([
-            'name' => $data['category_name'],
-        ]);
-
-        $location = Location::firstOrCreate([
-            'name' => $data['location_name'],
-            'building' => $data['building'] ?? null,
-            'floor' => $data['floor'] ?? null,
-        ]);
 
         $photo = null;
 
@@ -58,8 +54,8 @@ class InventoryController extends Controller
         Inventory::create([
             'code' => $data['code'],
             'name' => $data['name'],
-            'category_id' => $category->id,
-            'location_id' => $location->id,
+            'category_id' => $data['category_id'],
+            'location_id' => $data['location_id'],
             'description' => $data['description'] ?? null,
             'total_quantity' => $data['total_quantity'],
             'available_quantity' => $data['total_quantity'],
@@ -77,22 +73,19 @@ class InventoryController extends Controller
     {
         $inventory->load(['category', 'location']);
 
-        return view('inventories.create', compact('inventory'));
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
+
+        return view('inventories.create', compact(
+            'inventory',
+            'categories',
+            'locations'
+        ));
     }
 
     public function update(Request $request, Inventory $inventory)
     {
         $data = $this->validated($request, $inventory);
-
-        $category = Category::firstOrCreate([
-            'name' => $data['category_name'],
-        ]);
-
-        $location = Location::firstOrCreate([
-            'name' => $data['location_name'],
-            'building' => $data['building'] ?? null,
-            'floor' => $data['floor'] ?? null,
-        ]);
 
         $borrowedQuantity = $inventory->total_quantity
             - $inventory->available_quantity;
@@ -117,8 +110,8 @@ class InventoryController extends Controller
         $inventory->update([
             'code' => $data['code'],
             'name' => $data['name'],
-            'category_id' => $category->id,
-            'location_id' => $location->id,
+            'category_id' => $data['category_id'],
+            'location_id' => $data['location_id'],
             'description' => $data['description'] ?? null,
             'total_quantity' => $data['total_quantity'],
             'available_quantity' => $data['total_quantity'] - $borrowedQuantity,
@@ -135,7 +128,8 @@ class InventoryController extends Controller
     public function destroy(Inventory $inventory)
     {
         if ($inventory->loanItems()->exists()) {
-            return back()->with('error',
+            return back()->with(
+                'error',
                 'Barang tidak bisa dihapus karena sudah memiliki riwayat peminjaman.'
             );
         }
@@ -199,10 +193,8 @@ class InventoryController extends Controller
                     ->ignore($inventory?->id),
             ],
             'name' => ['required', 'string', 'max:150'],
-            'category_name' => ['required', 'string', 'max:100'],
-            'location_name' => ['required', 'string', 'max:100'],
-            'building' => ['nullable', 'string', 'max:100'],
-            'floor' => ['nullable', 'string', 'max:20'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'location_id' => ['required', 'exists:locations,id'],
             'total_quantity' => ['required', 'integer', 'min:1'],
             'condition' => [
                 'required',
