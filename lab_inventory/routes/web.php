@@ -45,6 +45,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // ==========================================
 
 Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
+
     Route::get('/loans', [LoanController::class, 'index'])
         ->name('loans.index');
 
@@ -54,6 +55,147 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
     Route::get('/loans/create', [LoanController::class, 'create'])
         ->middleware('role:mahasiswa|dosen')
         ->name('loans.create');
+
+    // DOWNLOAD TEMPLATE SURAT PEMINJAMAN
+    Route::get('/loans/template', function () {
+        $html = <<<'HTML'
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Template Surat Peminjaman</title>
+    <style>
+        body {
+            font-family: "Times New Roman", serif;
+            font-size: 12pt;
+            margin: 40px;
+        }
+
+        h2 {
+            text-align: center;
+            text-decoration: underline;
+        }
+
+        p {
+            line-height: 1.6;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td, th {
+            padding: 6px;
+            vertical-align: top;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>SURAT PERMOHONAN PEMINJAMAN INVENTARIS</h2>
+
+    <p>Nomor: ....................................................</p>
+    <p>Lampiran: ................................................</p>
+    <p>Perihal: Permohonan Peminjaman Inventaris</p>
+
+    <p>
+        Kepada Yth.<br>
+        Pengelola Laboratorium<br>
+        Di Tempat
+    </p>
+
+    <p>Dengan hormat,</p>
+
+    <p>Saya yang bertanda tangan di bawah ini:</p>
+
+    <table>
+        <tr>
+            <td width="35%">Nama</td>
+            <td>: ........................................</td>
+        </tr>
+        <tr>
+            <td>Nomor Induk (NIM/NIP/NIDN)</td>
+            <td>: ........................................</td>
+        </tr>
+        <tr>
+            <td>Program Studi / Bagian</td>
+            <td>: ........................................</td>
+        </tr>
+        <tr>
+            <td>Nomor Telepon</td>
+            <td>: ........................................</td>
+        </tr>
+    </table>
+
+    <p>
+        Dengan ini mengajukan permohonan peminjaman inventaris
+        laboratorium dengan rincian sebagai berikut:
+    </p>
+
+    <table border="1">
+        <tr>
+            <th>No.</th>
+            <th>Nama Barang</th>
+            <th>Jumlah</th>
+            <th>Keperluan</th>
+        </tr>
+        <tr>
+            <td>1.</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>2.</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>3.</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+    </table>
+
+    <p>Tanggal Peminjaman: ....................................</p>
+    <p>Tanggal Pengembalian: ..................................</p>
+
+    <p>
+        Demikian permohonan ini saya sampaikan. Saya bersedia
+        menjaga dan mengembalikan inventaris sesuai ketentuan
+        yang berlaku. Atas perhatian dan persetujuannya,
+        saya ucapkan terima kasih.
+    </p>
+
+    <br>
+
+    <table>
+        <tr>
+            <td width="50%">
+                Mengetahui,<br>
+                Pengelola Laboratorium<br><br><br><br>
+                (....................................)
+            </td>
+            <td>
+                Hormat saya,<br>
+                Peminjam<br><br><br><br>
+                (....................................)
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>
+HTML;
+
+        return response($html, 200, [
+            'Content-Type' => 'application/msword; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-surat-peminjaman.doc"',
+        ]);
+    })->name('loans.template');
 
     Route::get('/loans/{loan}', [LoanController::class, 'show'])
         ->name('loans.show');
@@ -68,9 +210,7 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
-    // ======================================
     // DASHBOARD ADMIN
-    // ======================================
 
     Route::get('/admin/dashboard', function () {
         $stats = [
@@ -126,9 +266,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
         ));
     })->name('admin.dashboard');
 
-    // ======================================
     // EKSPOR LAPORAN PEMINJAMAN
-    // ======================================
 
     Route::get('/admin/loans/export/csv', [LoanController::class, 'exportCsv'])
         ->name('admin.loans.export.csv');
@@ -136,47 +274,33 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/loans/export/pdf', [LoanController::class, 'exportPdf'])
         ->name('admin.loans.export.pdf');
 
-    // ======================================
     // CRUD KATEGORI
-    // ======================================
 
     Route::resource('categories', CategoryController::class);
 
-    // ======================================
     // CRUD LOKASI
-    // ======================================
 
     Route::resource('locations', LocationController::class);
 
-    // ======================================
     // CRUD INVENTARIS
-    // ======================================
 
     Route::resource('inventories', InventoryController::class);
 
-    // ======================================
     // CRUD PENGGUNA
-    // ======================================
 
     Route::resource('users', UserController::class);
 
-    // ======================================
     // PERSETUJUAN PEMINJAMAN
-    // ======================================
 
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
         ->name('loans.approve');
 
-    // ======================================
     // PENOLAKAN PEMINJAMAN
-    // ======================================
 
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
 
-    // ======================================
     // PENGEMBALIAN BARANG
-    // ======================================
 
     Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
         ->name('loans.return.form');
@@ -184,9 +308,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
 
-    // ======================================
     // MANAJEMEN PERBAIKAN INVENTARIS
-    // ======================================
 
     Route::get('/admin/inventories/damaged', [InventoryRepairController::class, 'index'])
         ->name('admin.inventories.damaged');
@@ -204,9 +326,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
-    // ======================================
     // DASHBOARD USER
-    // ======================================
 
     Route::get('/user/dashboard', function () {
         $activeItems = Inventory::where('is_active', true);
@@ -281,37 +401,27 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
         ));
     })->name('user.dashboard');
 
-    // ======================================
     // EXPORT INVENTARIS CSV
-    // ======================================
 
     Route::get('/user/inventories/export/csv', [InventoryExportController::class, 'exportCsv'])
         ->name('user.inventories.export.csv');
 
-    // ======================================
     // EXPORT INVENTARIS PDF
-    // ======================================
 
     Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
         ->name('user.inventories.export.pdf');
 
-    // ======================================
     // DAFTAR INVENTARIS USER
-    // ======================================
 
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');
 
-    // ======================================
     // DETAIL INVENTARIS USER
-    // ======================================
 
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
-    // ======================================
     // PENGAJUAN PEMINJAMAN
-    // ======================================
 
     Route::post('/loans', [LoanController::class, 'store'])
         ->name('loans.store');

@@ -18,25 +18,66 @@ use Illuminate\Validation\ValidationException;
 class LoanController extends Controller
 {
     /**
-     * Kolom identitas yang mungkin tersedia pada tabel users.
+     * Kolom identitas yang tersedia pada tabel users.
      */
     private function identityColumns(): array
     {
         return collect([
+            'nomor_induk',
             'nim',
             'nip',
             'nidn',
             'identity_number',
             'employee_number',
             'student_number',
-        ])->filter(fn ($column) => Schema::hasColumn('users', $column))
-          ->values()
-          ->all();
+        ])
+            ->filter(fn ($column) => Schema::hasColumn('users', $column))
+            ->values()
+            ->all();
     }
 
     /**
-     * Query utama untuk daftar dan riwayat peminjaman.
-     * Semua filter diterapkan secara bersamaan.
+     * Membuat nomor transaksi berurutan per bulan.
+     * Pemanggilan fungsi ini harus berada di dalam DB transaction.
+     */
+    private function generateTransactionNumber(): string
+    {
+        $year = (int) now()->format('Y');
+        $month = (int) now()->format('m');
+
+        DB::table('loan_number_sequences')->insertOrIgnore([
+            'year' => $year,
+            'month' => $month,
+            'last_number' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $sequence = DB::table('loan_number_sequences')
+            ->where('year', $year)
+            ->where('month', $month)
+            ->lockForUpdate()
+            ->first();
+
+        $nextNumber = $sequence->last_number + 1;
+
+        DB::table('loan_number_sequences')
+            ->where('id', $sequence->id)
+            ->update([
+                'last_number' => $nextNumber,
+                'updated_at' => now(),
+            ]);
+
+        return sprintf(
+            'PJM/%04d/%02d/%04d',
+            $year,
+            $month,
+            $nextNumber
+        );
+    }
+
+    /**
+     * Query utama daftar dan riwayat peminjaman.
      */
     private function filteredLoansQuery(Request $request)
     {
@@ -58,11 +99,14 @@ class LoanController extends Controller
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->search);
 
-                $query->whereHas('items.inventory', function ($inventoryQuery) use ($search) {
-                    $inventoryQuery->where(function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                            ->orWhere('code', 'like', "%{$search}%");
-                    });
+                $query->where(function ($q) use ($search) {
+                    $q->where('transaction_number', 'like', "%{$search}%")
+                        ->orWhereHas('items.inventory', function ($inventoryQuery) use ($search) {
+                            $inventoryQuery->where(function ($inventory) use ($search) {
+                                $inventory->where('name', 'like', "%{$search}%")
+                                    ->orWhere('code', 'like', "%{$search}%");
+                            });
+                        });
                 });
             })
             ->when(
@@ -100,7 +144,7 @@ class LoanController extends Controller
     }
 
     /**
-     * Menyiapkan data laporan untuk CSV/PDF.
+     * Menyiapkan data laporan CSV/PDF.
      */
     private function reportData(Request $request)
     {
@@ -128,7 +172,7 @@ class LoanController extends Controller
                 : '-';
 
             return [
-                'id' => $loan->id,
+                'transaction_number' => $loan->transaction_number ?? '-',
                 'borrower' => $borrower->name ?? '-',
                 'identity' => $identity,
                 'borrower_type' => $roles ?: '-',
@@ -136,6 +180,7 @@ class LoanController extends Controller
                     return ($item->inventory->name ?? 'Barang tidak ditemukan')
                         . ' (' . $item->quantity . ' unit)';
                 })->implode('; '),
+                'purpose' => $loan->purpose ?? '-',
                 'loan_date' => $loan->loan_date?->format('d-m-Y') ?? '-',
                 'return_date' => $loan->return_date?->format('d-m-Y') ?? '-',
                 'actual_return_date' => $loan->actual_return_date?->format('d-m-Y') ?? '-',
@@ -168,7 +213,21 @@ class LoanController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('loans.create', compact('inventories'));
+        $borrower = auth()->user();
+        $identity = '-';
+
+        foreach ($this->identityColumns() as $column) {
+            if (!empty($borrower->{$column})) {
+                $identity = $borrower->{$column};
+                break;
+            }
+        }
+
+        return view('loans.create', compact(
+            'inventories',
+            'borrower',
+            'identity'
+        ));
     }
 
     /**
@@ -179,29 +238,36 @@ class LoanController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1'],
             'items.*.inventory_id' => [
-                'required', 'integer', 'distinct', 'exists:inventories,id',
+                'required',
+                'integer',
+                'distinct',
+                'exists:inventories,id',
             ],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'loan_date' => ['required', 'date'],
+            'loan_date' => ['required', 'date', 'after_or_equal:today'],
             'return_date' => ['required', 'date', 'after:loan_date'],
+            'purpose' => ['required', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'loan_letter' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'loan_letter' => [
+                'required',
+                'file',
+                'mimes:pdf,doc,docx',
+                'max:5120',
+            ],
         ]);
 
-        $letterPath = null;
-
-        if ($request->hasFile('loan_letter')) {
-            $letterPath = $request->file('loan_letter')
-                ->store('loan-letters', 'public');
-        }
+        $letterPath = $request->file('loan_letter')
+            ->store('loan-letters', 'public');
 
         try {
             DB::transaction(function () use ($data, $letterPath) {
                 $loan = Loan::create([
                     'user_id' => auth()->id(),
+                    'transaction_number' => $this->generateTransactionNumber(),
                     'status' => 'pending',
                     'loan_date' => $data['loan_date'],
                     'return_date' => $data['return_date'],
+                    'purpose' => $data['purpose'],
                     'notes' => $data['notes'] ?? null,
                     'loan_letter_path' => $letterPath,
                 ]);
@@ -229,9 +295,7 @@ class LoanController extends Controller
                 }
             });
         } catch (\Throwable $e) {
-            if ($letterPath) {
-                Storage::disk('public')->delete($letterPath);
-            }
+            Storage::disk('public')->delete($letterPath);
 
             throw $e;
         }
@@ -336,11 +400,15 @@ class LoanController extends Controller
         $data = Validator::make($request->all(), [
             'items' => ['required', 'array', 'min:1'],
             'items.*.loan_item_id' => [
-                'required', 'integer', 'distinct', 'exists:loan_items,id',
+                'required',
+                'integer',
+                'distinct',
+                'exists:loan_items,id',
             ],
             'items.*.quantity' => ['nullable', 'integer', 'min:0'],
             'items.*.condition' => [
-                'nullable', 'in:baik,rusak_ringan,rusak_berat,dalam_perbaikan',
+                'nullable',
+                'in:baik,rusak_ringan,rusak_berat,dalam_perbaikan',
             ],
             'items.*.damage_notes' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -428,14 +496,12 @@ class LoanController extends Controller
 
                 if ($condition === 'baik') {
                     $inventory->increment('available_quantity', $quantity);
+                    $inventory->increment('good_quantity', $quantity);
                 } elseif ($condition === 'rusak_ringan') {
-                    $inventory->decrement('good_quantity', $quantity);
                     $inventory->increment('light_damage_quantity', $quantity);
                 } elseif ($condition === 'rusak_berat') {
-                    $inventory->decrement('good_quantity', $quantity);
                     $inventory->increment('heavy_damage_quantity', $quantity);
                 } elseif ($condition === 'dalam_perbaikan') {
-                    $inventory->decrement('good_quantity', $quantity);
                     $inventory->increment('repair_quantity', $quantity);
                 }
 
@@ -492,15 +558,15 @@ class LoanController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $handle = fopen('php://output', 'w');
 
-            // BOM agar karakter Indonesia terbaca dengan baik di Excel.
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             fputcsv($handle, [
-                'ID Peminjaman',
+                'Nomor Transaksi',
                 'Nama Peminjam',
                 'Identitas',
                 'Jenis Peminjam',
                 'Barang',
+                'Tujuan Peminjaman',
                 'Tanggal Pinjam',
                 'Tanggal Kembali',
                 'Tanggal Pengembalian Aktual',

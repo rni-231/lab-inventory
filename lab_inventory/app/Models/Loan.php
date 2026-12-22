@@ -14,6 +14,8 @@ class Loan extends Model
     protected $fillable = [
         'user_id',
         'approver_id',
+        'transaction_number',
+        'purpose',
         'status',
         'loan_date',
         'return_date',
@@ -28,31 +30,26 @@ class Loan extends Model
         'actual_return_date' => 'date',
     ];
 
-    // Relasi peminjam
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    // Relasi admin yang menyetujui peminjaman
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approver_id');
     }
 
-    // Daftar barang yang dipinjam
     public function items(): HasMany
     {
         return $this->hasMany(LoanItem::class);
     }
 
-    // Riwayat pengembalian
     public function returns(): HasMany
     {
         return $this->hasMany(LoanReturn::class);
     }
 
-    // Pengecekan status
     public function isPending(): bool
     {
         return $this->status === 'pending';
