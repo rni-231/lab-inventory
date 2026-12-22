@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Daftar Barang Rusak')
@@ -42,24 +43,57 @@
                         <th>Nama Barang</th>
                         <th>Kategori</th>
                         <th>Lokasi</th>
-                        <th>Jumlah Rusak</th>
+                        <th>Rusak Ringan</th>
+                        <th>Rusak Berat</th>
+                        <th>Dalam Perbaikan</th>
+                        <th>Total Rusak</th>
                         <th>Perbaikan</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     @forelse($inventories as $inventory)
+
+                        @php
+                            $damagedQuantity =
+                                $inventory->light_damage_quantity
+                                + $inventory->heavy_damage_quantity
+                                + $inventory->repair_quantity;
+                        @endphp
+
                         <tr>
                             <td>{{ $inventories->firstItem() + $loop->index }}</td>
+
                             <td>{{ $inventory->code }}</td>
+
                             <td>{{ $inventory->name }}</td>
+
                             <td>{{ $inventory->category->name ?? '-' }}</td>
+
                             <td>{{ $inventory->location->name ?? '-' }}</td>
+
                             <td>
                                 <span class="badge badge-warning">
-                                    {{ $inventory->damaged_quantity }} unit
+                                    {{ $inventory->light_damage_quantity }} unit
                                 </span>
                             </td>
+
+                            <td>
+                                <span class="badge badge-danger">
+                                    {{ $inventory->heavy_damage_quantity }} unit
+                                </span>
+                            </td>
+
+                            <td>
+                                <span class="badge badge-info">
+                                    {{ $inventory->repair_quantity }} unit
+                                </span>
+                            </td>
+
+                            <td>
+                                <strong>{{ $damagedQuantity }} unit</strong>
+                            </td>
+
                             <td>
                                 <form
                                     action="{{ route('admin.inventories.repair', $inventory->id) }}"
@@ -74,7 +108,7 @@
                                         name="quantity"
                                         class="form-control"
                                         min="1"
-                                        max="{{ $inventory->damaged_quantity }}"
+                                        max="{{ $damagedQuantity }}"
                                         placeholder="Jumlah"
                                         required
                                         style="width: 100px;"
@@ -91,9 +125,10 @@
                                 </form>
                             </td>
                         </tr>
+
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center text-muted">
+                            <td colspan="10" class="text-center text-muted">
                                 Tidak ada barang rusak saat ini.
                             </td>
                         </tr>

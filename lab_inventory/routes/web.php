@@ -5,7 +5,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\AdminController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\InventoryController;
@@ -13,6 +12,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\InventoryExportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\InventoryRepairController;
+
 use App\Models\Inventory;
 use App\Models\Category;
 
@@ -54,13 +54,10 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
     Route::get('/loans/history', [LoanController::class, 'history'])
         ->name('loans.history');
 
-    // Route create diletakkan sebelum route {loan}.
-    // Hanya mahasiswa dan dosen yang dapat mengajukan.
     Route::get('/loans/create', [LoanController::class, 'create'])
         ->middleware('role:mahasiswa|dosen')
         ->name('loans.create');
 
-    // Detail peminjaman dapat diakses admin dan pemilik pinjaman.
     Route::get('/loans/{loan}', [LoanController::class, 'show'])
         ->name('loans.show');
 
@@ -75,40 +72,60 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
 
-<<<<<<< HEAD
-=======
-    Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
-        ->name('loans.return.form');
-        
-    Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
-        ->name('loans.return');
-    // Manajemen Perbaikan Inventaris
-    Route::get('/admin/inventories/damaged', [InventoryRepairController::class, 'index'])
-        ->name('admin.inventories.damaged');
+    // ======================================
+    // DASHBOARD ADMIN
+    // ======================================
 
-    Route::post('/admin/inventories/{inventory}/repair', [InventoryRepairController::class, 'repair'])
-        ->name('admin.inventories.repair');
-
-    Route::get('/admin/inventories/repair-history', [InventoryRepairController::class, 'history'])
-        ->name('admin.inventories.repair-history');
-
->>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
-    // Dashboard Admin
     Route::get('/admin/dashboard', function () {
 
         $stats = [
-            'categories' => DB::table('categories')->count(),
-            'locations' => DB::table('locations')->count(),
-            'inventories' => DB::table('inventories')->count(),
-            'loans' => DB::table('loans')->count(),
 
+            // Data kategori, lokasi, dan inventaris
+            'categories' => DB::table('categories')->count(),
+
+            'locations' => DB::table('locations')->count(),
+
+            'inventories' => DB::table('inventories')->count(),
+
+            // Total seluruh unit barang
+            'stock' => DB::table('inventories')
+                ->sum('total_quantity'),
+
+            // Total unit yang siap dipinjam
+            'available' => DB::table('inventories')
+                ->sum('available_quantity'),
+
+            // Pengajuan menunggu persetujuan
             'pending' => DB::table('loans')
                 ->where('status', 'pending')
                 ->count(),
 
+            // Peminjaman yang sudah disetujui atau sedang dipinjam
+            'approved' => DB::table('loans')
+                ->whereIn('status', ['approved', 'borrowed'])
+                ->count(),
+
+            // Pengajuan ditolak
+            'rejected' => DB::table('loans')
+                ->where('status', 'rejected')
+                ->count(),
+
+            // Pengembalian sebagian
+            'partially_returned' => DB::table('loans')
+                ->where('status', 'partially_returned')
+                ->count(),
+
+            // Pengembalian selesai
+            'returned' => DB::table('loans')
+                ->where('status', 'returned')
+                ->count(),
+
+            // Total pengguna
             'users' => DB::table('users')->count(),
+
         ];
 
+        // Lima peminjaman terbaru
         $recentLoans = DB::table('loans')
             ->leftJoin('users', 'loans.user_id', '=', 'users.id')
             ->select(
@@ -129,37 +146,75 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     })->name('admin.dashboard');
 
-    // CRUD Kategori
+
+    // ======================================
+    // CRUD KATEGORI
+    // ======================================
+
     Route::resource('categories', CategoryController::class);
 
-    // CRUD Lokasi
+
+    // ======================================
+    // CRUD LOKASI
+    // ======================================
+
     Route::resource('locations', LocationController::class);
 
-    // CRUD Inventaris
+
+    // ======================================
+    // CRUD INVENTARIS
+    // ======================================
+
     Route::resource('inventories', InventoryController::class);
 
-    // CRUD Pengguna
+
+    // ======================================
+    // CRUD PENGGUNA
+    // ======================================
+
     Route::resource('users', UserController::class);
 
-    // Persetujuan peminjaman
+
+    // ======================================
+    // PERSETUJUAN PEMINJAMAN
+    // ======================================
+
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
         ->name('loans.approve');
 
-    // Penolakan peminjaman
+
+    // ======================================
+    // PENOLAKAN PEMINJAMAN
+    // ======================================
+
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
 
-<<<<<<< HEAD
-    // Form pengembalian
+
+    // ======================================
+    // PENGEMBALIAN BARANG
+    // ======================================
+
     Route::get('/loans/{loan}/return', [LoanController::class, 'returnForm'])
         ->name('loans.return.form');
 
-    // Proses pengembalian
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
 
-=======
->>>>>>> 8a61f5da60e2fb9398311cdafefa80fe67820a36
+
+    // ======================================
+    // MANAJEMEN PERBAIKAN INVENTARIS
+    // ======================================
+
+    Route::get('/admin/inventories/damaged', [InventoryRepairController::class, 'index'])
+        ->name('admin.inventories.damaged');
+
+    Route::post('/admin/inventories/{inventory}/repair', [InventoryRepairController::class, 'repair'])
+        ->name('admin.inventories.repair');
+
+    Route::get('/admin/inventories/repair-history', [InventoryRepairController::class, 'history'])
+        ->name('admin.inventories.repair-history');
+
 });
 
 // ==========================================
@@ -168,7 +223,10 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
-    // Dashboard User
+    // ======================================
+    // DASHBOARD USER
+    // ======================================
+
     Route::get('/user/dashboard', function () {
 
         $activeItems = Inventory::where('is_active', true);
@@ -209,6 +267,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             ->get();
 
         $categoryLabels = $categoryStats->pluck('name');
+
         $categoryData = $categoryStats->pluck('inventory_count');
 
         $conditionCounts = (clone $activeItems)
@@ -244,23 +303,43 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
     })->name('user.dashboard');
 
-    // Export inventaris CSV
+
+    // ======================================
+    // EXPORT INVENTARIS CSV
+    // ======================================
+
     Route::get('/user/inventories/export/csv', [InventoryExportController::class, 'exportCsv'])
         ->name('user.inventories.export.csv');
 
-    // Export inventaris PDF
+
+    // ======================================
+    // EXPORT INVENTARIS PDF
+    // ======================================
+
     Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
         ->name('user.inventories.export.pdf');
 
-    // Daftar inventaris
+
+    // ======================================
+    // DAFTAR INVENTARIS USER
+    // ======================================
+
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');
 
-    // Detail inventaris
+
+    // ======================================
+    // DETAIL INVENTARIS USER
+    // ======================================
+
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
-    // Pengajuan peminjaman
+
+    // ======================================
+    // PENGAJUAN PEMINJAMAN
+    // ======================================
+
     Route::post('/loans', [LoanController::class, 'store'])
         ->name('loans.store');
 
