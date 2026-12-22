@@ -13,6 +13,27 @@ use Illuminate\Support\Str;
 
 class LabClearanceCertificateController extends Controller
 {
+    /**
+     * Memeriksa apakah mahasiswa masih memiliki barang pinjaman
+     * yang belum dikembalikan.
+     */
+    private function hasOutstandingLoans(int $userId): bool
+    {
+        return Loan::where('user_id', $userId)
+            ->whereIn('status', [
+                'approved',
+                'borrowed',
+                'partially_returned',
+                'overdue',
+            ])
+            ->whereHas('items', function ($query) {
+                $query->whereRaw(
+                    'COALESCE(loan_items.returned_quantity, 0) < loan_items.quantity'
+                );
+            })
+            ->exists();
+    }
+
     public function index(Request $request)
     {
         $students = User::role('mahasiswa')
@@ -56,23 +77,8 @@ class LabClearanceCertificateController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $outstandingLoans = Loan::where('user_id', $student->id)
-                ->whereIn('status', [
-                    'approved',
-                    'borrowed',
-                    'partially_returned',
-                    'overdue',
-                ])
-                ->whereHas('items', function ($query) {
-                    $query->whereColumn(
-                        'loan_items.returned_quantity',
-                        '<',
-                        'loan_items.quantity'
-                    );
-                })
-                ->exists();
-
-            if ($outstandingLoans) {
+            // Periksa kembali pinjaman sebelum menerbitkan surat.
+            if ($this->hasOutstandingLoans($student->id)) {
                 return null;
             }
 
@@ -106,14 +112,21 @@ class LabClearanceCertificateController extends Controller
 
     public function download(LabClearanceCertificate $certificate)
     {
-        // Setiap sertifikat memiliki nama file yang unik.
+        // Validasi ulang sebelum mengizinkan PDF diunduh.
+        if ($this->hasOutstandingLoans($certificate->user_id)) {
+            return back()->with(
+                'error',
+                'PDF tidak dapat diunduh karena mahasiswa masih memiliki barang yang belum dikembalikan.'
+            );
+        }
+
         $fileName = 'surat-bebas-laboratorium-'
             . Str::slug($certificate->student_nim)
             . '-'
             . $certificate->id
             . '.pdf';
 
-        // Gunakan PDF yang sudah tersimpan jika masih tersedia.
+        // Gunakan PDF tersimpan jika masih tersedia.
         if (
             $certificate->pdf_path &&
             Storage::disk('public')->exists($certificate->pdf_path)
@@ -124,7 +137,7 @@ class LabClearanceCertificateController extends Controller
             );
         }
 
-        // Buat PDF jika belum pernah dibuat atau file sebelumnya hilang.
+        // Buat PDF jika belum tersedia.
         $pdf = Pdf::loadView(
             'admin.lab-clearance.pdf',
             compact('certificate')
