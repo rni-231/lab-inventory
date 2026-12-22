@@ -113,6 +113,10 @@ Mekanisme sistem:
 5. Surat yang diterbitkan dapat diunduh dalam format PDF.
 6. Data penerbitan surat disimpan sebagai riwayat administrasi.
 
+### 8. Guest Borrowing (No Login Required)
+<img width="1920" height="859" alt="image" src="https://github.com/user-attachments/assets/c5b8d7aa-1bc0-4c87-8dc1-063753015070" />
+
+
 ## Data Validation & Business Rules
 
 Untuk menjaga integritas dan konsistensi data, modul Full Admin menerapkan sejumlah aturan validasi, di antaranya:
