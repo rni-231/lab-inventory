@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ApproveLoanRequest;
+use App\Http\Requests\StoreLoanRequest;
 use App\Http\Requests\StoreReturnRequest;
 use App\Models\Inventory;
 use App\Models\Loan;
@@ -38,7 +40,6 @@ class LoanController extends Controller
 
     /**
      * Membuat nomor transaksi berurutan per bulan.
-     * Pemanggilan fungsi ini harus berada di dalam DB transaction.
      */
     private function generateTransactionNumber(): string
     {
@@ -247,57 +248,12 @@ class LoanController extends Controller
     /**
      * Menyimpan pengajuan peminjaman.
      */
-    public function store(Request $request)
+    public function store(StoreLoanRequest $request)
     {
+        $data = $request->validated();
+
         $isGuest = !auth()->check();
         $user = auth()->user();
-
-        $rules = [
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.inventory_id' => [
-                'required',
-                'integer',
-                'distinct',
-                'exists:inventories,id',
-            ],
-            'items.*.quantity' => ['required', 'integer', 'min:1'],
-            'loan_date' => ['required', 'date', 'after_or_equal:today'],
-            'return_date' => ['required', 'date', 'after:loan_date'],
-            'purpose' => ['required', 'string', 'max:2000'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'loan_letter' => [
-                'required',
-                'file',
-                'mimes:pdf,doc,docx',
-                'max:5120',
-            ],
-        ];
-
-        if ($isGuest) {
-            $rules = array_merge($rules, [
-                'borrower_type' => [
-                    'required',
-                    'in:mahasiswa,dosen',
-                ],
-                'borrower_name' => [
-                    'required',
-                    'string',
-                    'max:150',
-                ],
-                'borrower_identity' => [
-                    'required',
-                    'string',
-                    'max:100',
-                ],
-                'borrower_contact' => [
-                    'required',
-                    'string',
-                    'max:50',
-                ],
-            ]);
-        }
-
-        $data = $request->validate($rules);
 
         /*
          * Menyiapkan identitas peminjam.
@@ -415,7 +371,7 @@ class LoanController extends Controller
     /**
      * Menyetujui peminjaman.
      */
-    public function approve(Loan $loan)
+    public function approve(ApproveLoanRequest $request, Loan $loan)
     {
         DB::transaction(function () use ($loan) {
             $lockedLoan = Loan::whereKey($loan->id)
