@@ -11,21 +11,19 @@
 
 <div class="section-body">
 
-    {{-- Success notification --}}
+    {{-- Notifikasi --}}
     @if(session('success'))
         <div class="alert alert-success">
             {{ session('success') }}
         </div>
     @endif
 
-    {{-- Error notification --}}
     @if(session('error'))
         <div class="alert alert-danger">
             {{ session('error') }}
         </div>
     @endif
 
-    {{-- Validation errors --}}
     @if($errors->any())
         <div class="alert alert-danger">
             <ul class="mb-0">
@@ -38,7 +36,6 @@
 
     <div class="card">
 
-        {{-- Card header --}}
         <div class="card-header">
             <h4>Daftar Peminjaman Inventaris</h4>
 
@@ -53,11 +50,11 @@
 
         <div class="card-body">
 
-            {{-- Search and status filter --}}
+            {{-- FILTER DATA --}}
             <form action="{{ route('loans.index') }}" method="GET" class="mb-4">
                 <div class="row align-items-end">
 
-                    {{-- Inventory search --}}
+                    {{-- Pencarian barang --}}
                     <div class="col-md-4 mb-3">
                         <label for="search">Cari Barang</label>
                         <input
@@ -93,8 +90,9 @@
                         </select>
                     </div>
 
-                    {{-- Admin-only filters --}}
+                    {{-- Filter khusus admin --}}
                     @if(auth()->user()->hasRole('admin'))
+
                         <div class="col-md-4 mb-3">
                             <label for="borrower">Cari Peminjam</label>
                             <input
@@ -111,19 +109,22 @@
                             <label for="borrower_type">Jenis Peminjam</label>
                             <select name="borrower_type" id="borrower_type" class="form-control">
                                 <option value="">Semua Jenis</option>
+
                                 <option value="mahasiswa"
                                     {{ request('borrower_type') == 'mahasiswa' ? 'selected' : '' }}>
                                     Mahasiswa
                                 </option>
+
                                 <option value="dosen"
                                     {{ request('borrower_type') == 'dosen' ? 'selected' : '' }}>
                                     Dosen
                                 </option>
                             </select>
                         </div>
+
                     @endif
 
-                    {{-- Date from --}}
+                    {{-- Tanggal mulai --}}
                     <div class="col-md-4 mb-3">
                         <label for="date_from">Tanggal Pinjam Dari</label>
                         <input
@@ -135,7 +136,7 @@
                         >
                     </div>
 
-                    {{-- Date to --}}
+                    {{-- Tanggal akhir --}}
                     <div class="col-md-4 mb-3">
                         <label for="date_to">Tanggal Pinjam Sampai</label>
                         <input
@@ -147,7 +148,7 @@
                         >
                     </div>
 
-                    {{-- Buttons --}}
+                    {{-- Tombol filter --}}
                     <div class="col-md-4 mb-3">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-search"></i> Cari / Filter
@@ -161,6 +162,27 @@
                 </div>
             </form>
 
+            {{-- EKSPOR KHUSUS ADMIN --}}
+            @if(auth()->user()->hasRole('admin'))
+                <div class="mb-4">
+                    <a
+                        href="{{ route('admin.loans.export.csv', request()->query()) }}"
+                        class="btn btn-success"
+                    >
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </a>
+
+                    <a
+                        href="{{ route('admin.loans.export.pdf', request()->query()) }}"
+                        class="btn btn-danger"
+                        target="_blank"
+                    >
+                        <i class="fas fa-file-pdf"></i> Export PDF
+                    </a>
+                </div>
+            @endif
+
+            {{-- TABEL PEMINJAMAN --}}
             <div class="table-responsive">
                 <table class="table table-striped table-bordered">
 
@@ -184,20 +206,64 @@
                         @forelse($loans as $loan)
                             <tr>
 
-                                {{-- Number --}}
+                                {{-- Nomor --}}
                                 <td>
                                     {{ $loop->iteration + ($loans->currentPage() - 1) * $loans->perPage() }}
                                 </td>
 
-                                {{-- Borrower --}}
+                                {{-- Informasi peminjam --}}
                                 <td>
-                                    {{ $loan->user->name ?? '-' }}
+                                    <strong>
+                                        {{ $loan->user->name ?? '-' }}
+                                    </strong>
+
+                                    @if(auth()->user()->hasRole('admin') && $loan->user)
+                                        <br>
+
+                                        <small class="text-muted">
+                                            @php
+                                                $identityFields = [
+                                                    'nim' => 'NIM',
+                                                    'nip' => 'NIP',
+                                                    'nidn' => 'NIDN',
+                                                    'identity_number' => 'Nomor Identitas',
+                                                    'employee_number' => 'Nomor Pegawai',
+                                                    'student_number' => 'Nomor Mahasiswa',
+                                                ];
+
+                                                $identityFound = false;
+                                            @endphp
+
+                                            @foreach($identityFields as $field => $label)
+                                                @if(!empty($loan->user->{$field}))
+                                                    {{ $label }}:
+                                                    {{ $loan->user->{$field} }}
+
+                                                    @php
+                                                        $identityFound = true;
+                                                    @endphp
+
+                                                    @break
+                                                @endif
+                                            @endforeach
+
+                                            @if(!$identityFound)
+                                                Identitas belum tersedia
+                                            @endif
+
+                                            @if(method_exists($loan->user, 'getRoleNames'))
+                                                <br>
+                                                Jenis:
+                                                {{ $loan->user->getRoleNames()->implode(', ') }}
+                                            @endif
+                                        </small>
+                                    @endif
                                 </td>
 
-                                {{-- Borrowed equipment and loan letter --}}
+                                {{-- Barang --}}
                                 <td>
                                     @forelse($loan->items as $item)
-                                        <div>
+                                        <div class="mb-1">
                                             {{ $item->inventory->name ?? 'Barang tidak ditemukan' }}
 
                                             <span class="text-muted">
@@ -210,8 +276,10 @@
 
                                     @if($loan->loan_letter_path)
                                         <div class="mt-2">
-                                            <a href="{{ route('loans.letter', $loan->id) }}"
-                                               class="btn btn-outline-primary btn-sm">
+                                            <a
+                                                href="{{ route('loans.letter', $loan->id) }}"
+                                                class="btn btn-outline-primary btn-sm"
+                                            >
                                                 <i class="fas fa-file-download"></i>
                                                 Unduh Surat
                                             </a>
@@ -219,12 +287,12 @@
                                     @endif
                                 </td>
 
-                                {{-- Loan date --}}
+                                {{-- Tanggal pinjam --}}
                                 <td>
                                     {{ $loan->loan_date ? $loan->loan_date->format('d-m-Y') : '-' }}
                                 </td>
 
-                                {{-- Expected return date --}}
+                                {{-- Tanggal kembali --}}
                                 <td>
                                     {{ $loan->return_date ? $loan->return_date->format('d-m-Y') : '-' }}
                                 </td>
@@ -249,50 +317,75 @@
                                     <span class="badge badge-{{ $statusClass }}">
                                         {{ $statusLabel }}
                                     </span>
+
+                                    @if($loan->status === 'rejected' && !empty($loan->notes))
+                                        <div class="mt-2">
+                                            <small class="text-danger">
+                                                <strong>Alasan:</strong>
+                                                {{ $loan->notes }}
+                                            </small>
+                                        </div>
+                                    @endif
                                 </td>
 
                                 {{-- Detail --}}
                                 <td>
                                     @if(auth()->user()->hasAnyRole(['mahasiswa', 'dosen']))
-                                        <a href="{{ route('loans.show', $loan->id) }}"
-                                           class="btn btn-info btn-sm">
+                                        <a
+                                            href="{{ route('loans.show', $loan->id) }}"
+                                            class="btn btn-info btn-sm"
+                                        >
                                             <i class="fas fa-eye"></i> Detail
                                         </a>
-                                    @else
-                                        -
+                                    @elseif(auth()->user()->hasRole('admin'))
+                                        <a
+                                            href="{{ route('loans.show', $loan->id) }}"
+                                            class="btn btn-info btn-sm"
+                                        >
+                                            <i class="fas fa-eye"></i> Detail
+                                        </a>
                                     @endif
                                 </td>
 
-                                {{-- Admin actions --}}
+                                {{-- Aksi admin --}}
                                 @if(auth()->user()->hasRole('admin'))
                                     <td>
 
                                         @if($loan->status === 'pending')
 
-                                            {{-- Approve --}}
-                                            <form action="{{ route('loans.approve', $loan->id) }}"
-                                                  method="POST"
-                                                  class="d-inline">
+                                            {{-- Setujui --}}
+                                            <form
+                                                action="{{ route('loans.approve', $loan->id) }}"
+                                                method="POST"
+                                                class="d-inline"
+                                            >
                                                 @csrf
 
-                                                <button type="submit"
-                                                        class="btn btn-success btn-sm"
-                                                        onclick="return confirm('Setujui peminjaman ini?')">
+                                                <button
+                                                    type="submit"
+                                                    class="btn btn-success btn-sm"
+                                                    onclick="return confirm('Setujui peminjaman ini?')"
+                                                >
+                                                    <i class="fas fa-check"></i>
                                                     Setujui
                                                 </button>
                                             </form>
 
-                                            {{-- Reject with manual reason --}}
+                                            {{-- Tolak --}}
                                             <details class="mt-2">
-                                                <summary class="btn btn-danger btn-sm"
-                                                         style="cursor: pointer; display: inline-block;">
+                                                <summary
+                                                    class="btn btn-danger btn-sm"
+                                                    style="cursor: pointer; display: inline-block;"
+                                                >
                                                     <i class="fas fa-times"></i>
                                                     Tolak
                                                 </summary>
 
-                                                <form action="{{ route('loans.reject', $loan->id) }}"
-                                                      method="POST"
-                                                      class="mt-2">
+                                                <form
+                                                    action="{{ route('loans.reject', $loan->id) }}"
+                                                    method="POST"
+                                                    class="mt-2"
+                                                >
                                                     @csrf
 
                                                     <div class="form-group">
@@ -311,9 +404,11 @@
                                                         ></textarea>
                                                     </div>
 
-                                                    <button type="submit"
-                                                            class="btn btn-danger btn-sm"
-                                                            onclick="return confirm('Yakin ingin menolak peminjaman ini?')">
+                                                    <button
+                                                        type="submit"
+                                                        class="btn btn-danger btn-sm"
+                                                        onclick="return confirm('Yakin ingin menolak peminjaman ini?')"
+                                                    >
                                                         <i class="fas fa-paper-plane"></i>
                                                         Kirim Penolakan
                                                     </button>
@@ -321,11 +416,16 @@
                                             </details>
 
                                         @elseif(in_array($loan->status, ['borrowed', 'partially_returned']))
-                                            <a href="{{ route('loans.return.form', $loan->id) }}"
-                                               class="btn btn-primary btn-sm">
+
+                                            {{-- Pengembalian --}}
+                                            <a
+                                                href="{{ route('loans.return.form', $loan->id) }}"
+                                                class="btn btn-primary btn-sm"
+                                            >
                                                 <i class="fas fa-undo"></i>
                                                 Kembalikan
                                             </a>
+
                                         @else
                                             -
                                         @endif
@@ -334,10 +434,13 @@
                                 @endif
 
                             </tr>
+
                         @empty
                             <tr>
-                                <td colspan="{{ auth()->user()->hasRole('admin') ? 8 : 7 }}"
-                                    class="text-center">
+                                <td
+                                    colspan="{{ auth()->user()->hasRole('admin') ? 8 : 7 }}"
+                                    class="text-center"
+                                >
                                     Belum ada data peminjaman.
                                 </td>
                             </tr>
@@ -347,9 +450,9 @@
                 </table>
             </div>
 
-            {{-- Pagination --}}
+            {{-- PAGINATION --}}
             <div class="mt-3">
-                {{ $loans->links() }}
+                {{ $loans->appends(request()->query())->links() }}
             </div>
 
         </div>

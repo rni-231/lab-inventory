@@ -29,12 +29,10 @@ Route::get('/', function () {
 // ==========================================
 
 Route::middleware('guest')->group(function () {
-
     Route::get('/login', [LoginController::class, 'showLoginForm'])
         ->name('login');
 
     Route::post('/login', [LoginController::class, 'login']);
-
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])
@@ -47,7 +45,6 @@ Route::post('/logout', [LoginController::class, 'logout'])
 // ==========================================
 
 Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
-
     Route::get('/loans', [LoanController::class, 'index'])
         ->name('loans.index');
 
@@ -63,7 +60,6 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
 
     Route::get('/loans/{loan}/letter', [LoanController::class, 'downloadLetter'])
         ->name('loans.letter');
-
 });
 
 // ==========================================
@@ -77,55 +73,40 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // ======================================
 
     Route::get('/admin/dashboard', function () {
-
         $stats = [
-
-            // Data kategori, lokasi, dan inventaris
             'categories' => DB::table('categories')->count(),
-
             'locations' => DB::table('locations')->count(),
-
             'inventories' => DB::table('inventories')->count(),
 
-            // Total seluruh unit barang
             'stock' => DB::table('inventories')
                 ->sum('total_quantity'),
 
-            // Total unit yang siap dipinjam
             'available' => DB::table('inventories')
                 ->sum('available_quantity'),
 
-            // Pengajuan menunggu persetujuan
             'pending' => DB::table('loans')
                 ->where('status', 'pending')
                 ->count(),
 
-            // Peminjaman yang sudah disetujui atau sedang dipinjam
             'approved' => DB::table('loans')
                 ->whereIn('status', ['approved', 'borrowed'])
                 ->count(),
 
-            // Pengajuan ditolak
             'rejected' => DB::table('loans')
                 ->where('status', 'rejected')
                 ->count(),
 
-            // Pengembalian sebagian
             'partially_returned' => DB::table('loans')
                 ->where('status', 'partially_returned')
                 ->count(),
 
-            // Pengembalian selesai
             'returned' => DB::table('loans')
                 ->where('status', 'returned')
                 ->count(),
 
-            // Total pengguna
             'users' => DB::table('users')->count(),
-
         ];
 
-        // Lima peminjaman terbaru
         $recentLoans = DB::table('loans')
             ->leftJoin('users', 'loans.user_id', '=', 'users.id')
             ->select(
@@ -143,9 +124,17 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             'stats',
             'recentLoans'
         ));
-
     })->name('admin.dashboard');
 
+    // ======================================
+    // EKSPOR LAPORAN PEMINJAMAN
+    // ======================================
+
+    Route::get('/admin/loans/export/csv', [LoanController::class, 'exportCsv'])
+        ->name('admin.loans.export.csv');
+
+    Route::get('/admin/loans/export/pdf', [LoanController::class, 'exportPdf'])
+        ->name('admin.loans.export.pdf');
 
     // ======================================
     // CRUD KATEGORI
@@ -153,13 +142,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::resource('categories', CategoryController::class);
 
-
     // ======================================
     // CRUD LOKASI
     // ======================================
 
     Route::resource('locations', LocationController::class);
-
 
     // ======================================
     // CRUD INVENTARIS
@@ -167,13 +154,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::resource('inventories', InventoryController::class);
 
-
     // ======================================
     // CRUD PENGGUNA
     // ======================================
 
     Route::resource('users', UserController::class);
-
 
     // ======================================
     // PERSETUJUAN PEMINJAMAN
@@ -182,14 +167,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])
         ->name('loans.approve');
 
-
     // ======================================
     // PENOLAKAN PEMINJAMAN
     // ======================================
 
     Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])
         ->name('loans.reject');
-
 
     // ======================================
     // PENGEMBALIAN BARANG
@@ -200,7 +183,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::post('/loans/{loan}/return', [LoanController::class, 'returnItem'])
         ->name('loans.return');
-
 
     // ======================================
     // MANAJEMEN PERBAIKAN INVENTARIS
@@ -214,7 +196,6 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     Route::get('/admin/inventories/repair-history', [InventoryRepairController::class, 'history'])
         ->name('admin.inventories.repair-history');
-
 });
 
 // ==========================================
@@ -228,7 +209,6 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     // ======================================
 
     Route::get('/user/dashboard', function () {
-
         $activeItems = Inventory::where('is_active', true);
 
         $availableItems = (clone $activeItems)
@@ -267,7 +247,6 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             ->get();
 
         $categoryLabels = $categoryStats->pluck('name');
-
         $categoryData = $categoryStats->pluck('inventory_count');
 
         $conditionCounts = (clone $activeItems)
@@ -300,9 +279,7 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
             'conditionChartLabels',
             'conditionData'
         ));
-
     })->name('user.dashboard');
-
 
     // ======================================
     // EXPORT INVENTARIS CSV
@@ -311,14 +288,12 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories/export/csv', [InventoryExportController::class, 'exportCsv'])
         ->name('user.inventories.export.csv');
 
-
     // ======================================
     // EXPORT INVENTARIS PDF
     // ======================================
 
     Route::get('/user/inventories/export/pdf', [InventoryExportController::class, 'exportPdf'])
         ->name('user.inventories.export.pdf');
-
 
     // ======================================
     // DAFTAR INVENTARIS USER
@@ -327,7 +302,6 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories', [InventoryController::class, 'userIndex'])
         ->name('user.inventories.index');
 
-
     // ======================================
     // DETAIL INVENTARIS USER
     // ======================================
@@ -335,12 +309,10 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
 
-
     // ======================================
     // PENGAJUAN PEMINJAMAN
     // ======================================
 
     Route::post('/loans', [LoanController::class, 'store'])
         ->name('loans.store');
-
 });
