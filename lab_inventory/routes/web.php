@@ -12,6 +12,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\InventoryExportController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\InventoryRepairController;
+use App\Http\Controllers\LabClearanceCertificateController;
 
 use App\Models\Inventory;
 use App\Models\Category;
@@ -251,6 +252,25 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
         return view('admin.dashboard', compact('stats', 'recentLoans'));
     })->name('admin.dashboard');
+
+    // ======================================
+    // SURAT BEBAS LABORATORIUM (E.9)
+    // ======================================
+
+    Route::get('/admin/lab-clearance', [
+        LabClearanceCertificateController::class,
+        'index'
+    ])->name('admin.lab-clearance.index');
+
+    Route::post('/admin/lab-clearance/{user}', [
+        LabClearanceCertificateController::class,
+        'store'
+    ])->name('admin.lab-clearance.store');
+
+    Route::get('/admin/lab-clearance/{certificate}/download', [
+        LabClearanceCertificateController::class,
+        'download'
+    ])->name('admin.lab-clearance.download');
 
     // EKSPOR LAPORAN PEMINJAMAN
 

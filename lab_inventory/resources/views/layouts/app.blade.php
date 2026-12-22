@@ -165,6 +165,16 @@
                             </a>
                         </li>
 
+                        {{-- LAYANAN ADMINISTRASI --}}
+                        <li class="menu-header">LAYANAN ADMINISTRASI</li>
+
+                        <li>
+                            <a class="nav-link" href="{{ route('admin.lab-clearance.index') }}">
+                                <i class="fas fa-file-signature"></i>
+                                <span>Surat Bebas Laboratorium</span>
+                            </a>
+                        </li>
+
                     {{-- ================================== --}}
                     {{-- SIDEBAR DOSEN --}}
                     {{-- ================================== --}}
