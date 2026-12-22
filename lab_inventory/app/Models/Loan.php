@@ -28,26 +28,31 @@ class Loan extends Model
         'actual_return_date' => 'date',
     ];
 
+    // Relasi peminjam
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class);
     }
 
+    // Relasi admin yang menyetujui peminjaman
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approver_id');
     }
 
+    // Daftar barang yang dipinjam
     public function items(): HasMany
     {
         return $this->hasMany(LoanItem::class);
     }
 
+    // Riwayat pengembalian
     public function returns(): HasMany
     {
         return $this->hasMany(LoanReturn::class);
     }
 
+    // Pengecekan status
     public function isPending(): bool
     {
         return $this->status === 'pending';
@@ -58,7 +63,7 @@ class Loan extends Model
         return in_array($this->status, [
             'borrowed',
             'partially_returned',
-        ]);
+        ], true);
     }
 
     public function isReturned(): bool

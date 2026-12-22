@@ -1,4 +1,4 @@
-
+```blade
 @extends('layouts.app')
 
 @section('title', 'Form Pengembalian Barang')
@@ -40,8 +40,7 @@
                 </div>
             @endif
 
-            <form action="{{ route('loans.return', $loan->id) }}"
-                  method="POST">
+            <form action="{{ route('loans.return', $loan->id) }}" method="POST">
                 @csrf
 
                 <div class="table-responsive">
@@ -68,7 +67,7 @@
                         </thead>
 
                         <tbody>
-                            @foreach($loan->items as $item)
+                            @forelse($loan->items as $index => $item)
 
                                 @php
                                     $remaining = $item->quantity - $item->returned_quantity;
@@ -77,6 +76,13 @@
                                 <tr>
                                     <td>
                                         {{ $item->inventory->name ?? 'Barang tidak ditemukan' }}
+
+                                        {{-- ID item peminjaman yang dibutuhkan controller --}}
+                                        <input
+                                            type="hidden"
+                                            name="items[{{ $index }}][loan_item_id]"
+                                            value="{{ $item->id }}"
+                                        >
                                     </td>
 
                                     <td>{{ $item->quantity }}</td>
@@ -90,11 +96,11 @@
                                     <td>
                                         <input
                                             type="number"
-                                            name="items[{{ $item->id }}][quantity]"
+                                            name="items[{{ $index }}][quantity]"
                                             class="form-control return-quantity"
                                             min="0"
                                             max="{{ $remaining }}"
-                                            value="{{ old('items.'.$item->id.'.quantity', 0) }}"
+                                            value="{{ old('items.'.$index.'.quantity', 0) }}"
                                             required
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
                                         >
@@ -102,46 +108,47 @@
 
                                     <td>
                                         <select
-                                            name="items[{{ $item->id }}][condition]"
+                                            name="items[{{ $index }}][condition]"
                                             class="form-control return-condition"
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
                                         >
                                             <option value="">Pilih kondisi</option>
 
                                             <option value="baik"
-                                                @selected(old('items.'.$item->id.'.condition') === 'baik')>
+                                                @selected(old('items.'.$index.'.condition') === 'baik')>
                                                 Baik
                                             </option>
 
                                             <option value="rusak_ringan"
-                                                @selected(old('items.'.$item->id.'.condition') === 'rusak_ringan')>
+                                                @selected(old('items.'.$index.'.condition') === 'rusak_ringan')>
                                                 Rusak Ringan
                                             </option>
 
                                             <option value="rusak_berat"
-                                                @selected(old('items.'.$item->id.'.condition') === 'rusak_berat')>
+                                                @selected(old('items.'.$index.'.condition') === 'rusak_berat')>
                                                 Rusak Berat
-                                            </option>
-
-                                            <option value="dalam_perbaikan"
-                                                @selected(old('items.'.$item->id.'.condition') === 'dalam_perbaikan')>
-                                                Dalam Perbaikan
                                             </option>
                                         </select>
                                     </td>
 
                                     <td>
                                         <textarea
-                                            name="items[{{ $item->id }}][damage_notes]"
+                                            name="items[{{ $index }}][damage_notes]"
                                             class="form-control"
                                             rows="2"
                                             placeholder="Catatan jika rusak..."
                                             {{ $remaining <= 0 ? 'disabled' : '' }}
-                                        >{{ old('items.'.$item->id.'.damage_notes') }}</textarea>
+                                        >{{ old('items.'.$index.'.damage_notes') }}</textarea>
                                     </td>
                                 </tr>
 
-                            @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center">
+                                        Tidak ada barang dalam peminjaman ini.
+                                    </td>
+                                </tr>
+                            @endforelse
                         </tbody>
 
                     </table>
@@ -166,8 +173,7 @@
                     Simpan Pengembalian
                 </button>
 
-                <a href="{{ route('loans.index') }}"
-                   class="btn btn-light">
+                <a href="{{ route('loans.index') }}" class="btn btn-light">
                     Batal
                 </a>
 
@@ -196,3 +202,4 @@
 </script>
 
 @endsection
+```

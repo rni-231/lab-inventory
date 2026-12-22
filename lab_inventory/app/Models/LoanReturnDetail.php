@@ -14,8 +14,9 @@ class LoanReturnDetail extends Model
         'baik',
         'rusak_ringan',
         'rusak_berat',
-        'dalam_perbaikan',
     ];
+
+    protected $table = 'loan_return_details';
 
     protected $fillable = [
         'loan_return_id',
@@ -23,10 +24,6 @@ class LoanReturnDetail extends Model
         'quantity',
         'condition',
         'damage_notes',
-    ];
-
-    protected $casts = [
-        'quantity' => 'integer',
     ];
 
     public function loanReturn(): BelongsTo
