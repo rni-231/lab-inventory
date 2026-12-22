@@ -14,26 +14,111 @@ use Illuminate\Validation\ValidationException;
 class InventoryController extends Controller
 {
     /**
-     * Daftar inventaris Admin.
+     * Daftar inventaris Admin dengan seluruh filter.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $search = request('q');
+        $search = $request->query('q');
+        $category = $request->query('category');
+        $location = $request->query('location');
+        $condition = $request->query('condition');
+        $availability = $request->query('availability');
+        $activeStatus = $request->query('active_status');
+        $stockSort = $request->query('stock_sort');
 
         $inventories = Inventory::with(['category', 'location'])
+
+            // Search nama dan kode inventaris.
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
                         ->orWhere('code', 'like', "%{$search}%");
                 });
             })
-            ->latest()
+
+            // Filter kategori.
+            ->when($category, function ($query) use ($category) {
+                $query->where('category_id', $category);
+            })
+
+            // Filter lokasi.
+            ->when($location, function ($query) use ($location) {
+                $query->where('location_id', $location);
+            })
+
+            // Filter kondisi berdasarkan jumlah stok setiap kondisi.
+            ->when($condition, function ($query) use ($condition) {
+                switch ($condition) {
+                    case 'baik':
+                        $query->where('good_quantity', '>', 0);
+                        break;
+
+                    case 'rusak_ringan':
+                        $query->where('light_damage_quantity', '>', 0);
+                        break;
+
+                    case 'rusak_berat':
+                        $query->where('heavy_damage_quantity', '>', 0);
+                        break;
+
+                    case 'dalam_perbaikan':
+                        $query->where('repair_quantity', '>', 0);
+                        break;
+                }
+            })
+
+            // Filter ketersediaan stok.
+            ->when($availability, function ($query) use ($availability) {
+                if ($availability === 'tersedia') {
+                    $query->where('available_quantity', '>', 0);
+                } elseif ($availability === 'habis') {
+                    $query->where('available_quantity', '<=', 0);
+                }
+            })
+
+            // Filter status aktif atau nonaktif.
+            ->when($activeStatus !== null && $activeStatus !== '', function ($query) use ($activeStatus) {
+                if ($activeStatus === 'aktif') {
+                    $query->where('is_active', true);
+                } elseif ($activeStatus === 'nonaktif') {
+                    $query->where('is_active', false);
+                }
+            })
+
+            // Pengurutan berdasarkan stok tersedia.
+            ->when($stockSort === 'terendah', function ($query) {
+                $query->orderBy('available_quantity', 'asc');
+            })
+
+            ->when($stockSort === 'tertinggi', function ($query) {
+                $query->orderBy('available_quantity', 'desc');
+            })
+
+            // Urutan default.
+            ->when(
+                !in_array($stockSort, ['terendah', 'tertinggi'], true),
+                function ($query) {
+                    $query->latest();
+                }
+            )
+
             ->paginate(10)
             ->withQueryString();
 
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
+
         return view('inventories.index', compact(
             'inventories',
-            'search'
+            'search',
+            'categories',
+            'locations',
+            'category',
+            'location',
+            'condition',
+            'availability',
+            'activeStatus',
+            'stockSort'
         ));
     }
 
