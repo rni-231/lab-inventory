@@ -241,14 +241,21 @@
 
                                     <td>
                                         <strong>
-                                            {{ $loan->user->name ?? '-' }}
+                                            {{ $loan->borrower_name ?: ($loan->user?->name ?? '-') }}
                                         </strong>
 
-                                        @if($loan->user)
+                                        <br>
 
-                                            <br>
+                                        <small class="text-muted">
 
-                                            <small class="text-muted">
+                                            {{-- Identitas peminjam tamu --}}
+                                            @if($loan->borrower_identity)
+
+                                                Identitas:
+                                                {{ $loan->borrower_identity }}
+
+                                            {{-- Identitas peminjam terdaftar --}}
+                                            @elseif($loan->user)
 
                                                 @php
                                                     $identityFields = [
@@ -284,15 +291,18 @@
                                                     Identitas belum tersedia
                                                 @endif
 
-                                                @if(method_exists($loan->user, 'getRoleNames'))
-                                                    <br>
-                                                    Jenis:
-                                                    {{ $loan->user->getRoleNames()->implode(', ') }}
-                                                @endif
+                                            @else
 
-                                            </small>
+                                                Identitas belum tersedia
 
-                                        @endif
+                                            @endif
+
+                                            <br>
+
+                                            Jenis:
+                                            {{ $loan->borrower_type ?: ($loan->user ? $loan->user->getRoleNames()->implode(', ') : 'Tamu') }}
+
+                                        </small>
                                     </td>
 
                                 @endif
@@ -339,12 +349,12 @@
                                     @php
                                         $statusLabels = [
                                             'pending' => 'Menunggu Persetujuan',
+                                            'partially_returned' => 'Dikembalikan Sebagian',
                                             'approved' => 'Disetujui',
                                             'rejected' => 'Ditolak',
                                             'borrowed' => 'Sedang Dipinjam',
                                             'returned' => 'Dikembalikan',
                                             'overdue' => 'Terlambat',
-                                            'partially_returned' => 'Dikembalikan Sebagian',
                                         ];
 
                                         $statusColors = [

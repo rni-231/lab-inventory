@@ -237,10 +237,15 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             'users' => DB::table('users')->count(),
         ];
 
+        // RIWAYAT PEMINJAMAN TERBARU
+        // borrower_name untuk peminjam tamu
+        // user_name untuk pengguna yang login
+
         $recentLoans = DB::table('loans')
             ->leftJoin('users', 'loans.user_id', '=', 'users.id')
             ->select(
                 'loans.id',
+                'loans.borrower_name',
                 'users.name as user_name',
                 'loans.loan_date',
                 'loans.return_date',

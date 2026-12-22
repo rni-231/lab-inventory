@@ -1,4 +1,4 @@
-```blade
+
 @extends('layouts.app')
 
 @section('title', 'Form Pengembalian Barang')
@@ -19,11 +19,16 @@
         <div class="card-body">
 
             <div class="mb-4">
-                <p><strong>Peminjam:</strong> {{ $loan->user->name }}</p>
+                <p>
+                    <strong>Peminjam:</strong>
+                    {{ $loan->borrower_name ?: ($loan->user?->name ?? '-') }}
+                </p>
+
                 <p>
                     <strong>Tanggal Pinjam:</strong>
                     {{ $loan->loan_date?->format('d-m-Y') ?? '-' }}
                 </p>
+
                 <p>
                     <strong>Tanggal Rencana Kembali:</strong>
                     {{ $loan->return_date?->format('d-m-Y') ?? '-' }}
@@ -202,4 +207,3 @@
 </script>
 
 @endsection
-```

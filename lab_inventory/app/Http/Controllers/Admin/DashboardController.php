@@ -188,7 +188,7 @@
                                     <td>#{{ $loan->id }}</td>
 
                                     <td>
-                                        {{ $loan->user->name ?? '-' }}
+                                        {{ $loan->borrower_name ?: ($loan->user?->name ?? '-') }}
                                     </td>
 
                                     <td>

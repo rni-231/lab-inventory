@@ -98,7 +98,9 @@
                             @forelse ($recentLoans as $loan)
                                 <tr>
                                     <td>{{ $loan->id }}</td>
-                                    <td>{{ $loan->user_name ?? '-' }}</td>
+                                    <td>
+                                        {{ $loan->borrower_name ?? $loan->user_name ?? '-' }}
+                                    </td>
                                     <td>{{ $loan->loan_date ?? '-' }}</td>
                                     <td>{{ $loan->return_date ?? '-' }}</td>
                                     <td>
