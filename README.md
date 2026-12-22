@@ -143,3 +143,5 @@ Modul Full Admin dikembangkan dengan memanfaatkan teknologi berikut:
 Pengembangan modul Full Admin mencakup implementasi fitur pengelolaan inventaris, kategori, lokasi, peminjaman, pengembalian, pelaporan, validasi data, serta penerbitan Surat Bebas Laboratorium.
 
 Modul ini menjadi bagian dari pengembangan sistem LAB INVENTORY yang bertujuan mendukung digitalisasi administrasi dan pengelolaan inventaris laboratorium.
+
+# Modul Full User – LAB INVENTORY
