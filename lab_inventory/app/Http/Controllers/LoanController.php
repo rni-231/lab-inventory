@@ -101,6 +101,8 @@ class LoanController extends Controller
 
                 $query->where(function ($q) use ($search) {
                     $q->where('transaction_number', 'like', "%{$search}%")
+                        ->orWhere('borrower_name', 'like', "%{$search}%")
+                        ->orWhere('borrower_identity', 'like', "%{$search}%")
                         ->orWhereHas('items.inventory', function ($inventoryQuery) use ($search) {
                             $inventoryQuery->where(function ($inventory) use ($search) {
                                 $inventory->where('name', 'like', "%{$search}%")
@@ -115,23 +117,32 @@ class LoanController extends Controller
                     $search = trim($request->borrower);
                     $identityColumns = $this->identityColumns();
 
-                    $query->whereHas('user', function ($userQuery) use ($search, $identityColumns) {
-                        $userQuery->where(function ($q) use ($search, $identityColumns) {
-                            $q->where('name', 'like', "%{$search}%")
-                                ->orWhere('email', 'like', "%{$search}%");
+                    $query->where(function ($q) use ($search, $identityColumns) {
+                        $q->where('borrower_name', 'like', "%{$search}%")
+                            ->orWhere('borrower_identity', 'like', "%{$search}%")
+                            ->orWhereHas('user', function ($userQuery) use ($search, $identityColumns) {
+                                $userQuery->where(function ($userSearch) use ($search, $identityColumns) {
+                                    $userSearch->where('name', 'like', "%{$search}%")
+                                        ->orWhere('email', 'like', "%{$search}%");
 
-                            foreach ($identityColumns as $column) {
-                                $q->orWhere($column, 'like', "%{$search}%");
-                            }
-                        });
+                                    foreach ($identityColumns as $column) {
+                                        $userSearch->orWhere($column, 'like', "%{$search}%");
+                                    }
+                                });
+                            });
                     });
                 }
             )
             ->when(
                 $user->hasRole('admin') && $request->filled('borrower_type'),
                 function ($query) use ($request) {
-                    $query->whereHas('user.roles', function ($roleQuery) use ($request) {
-                        $roleQuery->where('name', $request->borrower_type);
+                    $type = $request->borrower_type;
+
+                    $query->where(function ($q) use ($type) {
+                        $q->where('borrower_type', $type)
+                            ->orWhereHas('user.roles', function ($roleQuery) use ($type) {
+                                $roleQuery->where('name', $type);
+                            });
                     });
                 }
             )
@@ -156,7 +167,8 @@ class LoanController extends Controller
 
         return $loans->map(function ($loan) use ($identityColumns) {
             $borrower = $loan->user;
-            $identity = '-';
+
+            $identity = $loan->borrower_identity ?: '-';
 
             if ($borrower) {
                 foreach ($identityColumns as $column) {
@@ -169,13 +181,13 @@ class LoanController extends Controller
 
             $roles = $borrower && method_exists($borrower, 'getRoleNames')
                 ? $borrower->getRoleNames()->implode(', ')
-                : '-';
+                : '';
 
             return [
                 'transaction_number' => $loan->transaction_number ?? '-',
-                'borrower' => $borrower->name ?? '-',
+                'borrower' => $borrower->name ?? $loan->borrower_name ?? '-',
                 'identity' => $identity,
-                'borrower_type' => $roles ?: '-',
+                'borrower_type' => $loan->borrower_type ?: ($roles ?: '-'),
                 'items' => $loan->items->map(function ($item) {
                     return ($item->inventory->name ?? 'Barang tidak ditemukan')
                         . ' (' . $item->quantity . ' unit)';
@@ -216,10 +228,12 @@ class LoanController extends Controller
         $borrower = auth()->user();
         $identity = '-';
 
-        foreach ($this->identityColumns() as $column) {
-            if (!empty($borrower->{$column})) {
-                $identity = $borrower->{$column};
-                break;
+        if ($borrower) {
+            foreach ($this->identityColumns() as $column) {
+                if (!empty($borrower->{$column})) {
+                    $identity = $borrower->{$column};
+                    break;
+                }
             }
         }
 
@@ -235,7 +249,10 @@ class LoanController extends Controller
      */
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $isGuest = !auth()->check();
+        $user = auth()->user();
+
+        $rules = [
             'items' => ['required', 'array', 'min:1'],
             'items.*.inventory_id' => [
                 'required',
@@ -254,16 +271,98 @@ class LoanController extends Controller
                 'mimes:pdf,doc,docx',
                 'max:5120',
             ],
-        ]);
+        ];
+
+        if ($isGuest) {
+            $rules = array_merge($rules, [
+                'borrower_type' => [
+                    'required',
+                    'in:mahasiswa,dosen',
+                ],
+                'borrower_name' => [
+                    'required',
+                    'string',
+                    'max:150',
+                ],
+                'borrower_identity' => [
+                    'required',
+                    'string',
+                    'max:100',
+                ],
+                'borrower_contact' => [
+                    'required',
+                    'string',
+                    'max:50',
+                ],
+            ]);
+        }
+
+        $data = $request->validate($rules);
+
+        /*
+         * Menyiapkan identitas peminjam.
+         */
+        if ($isGuest) {
+            $borrowerType = $data['borrower_type'];
+            $borrowerName = $data['borrower_name'];
+            $borrowerIdentity = $data['borrower_identity'];
+            $borrowerContact = $data['borrower_contact'];
+            $userId = null;
+        } else {
+            $roles = $user->getRoleNames();
+
+            if ($roles->contains('mahasiswa')) {
+                $borrowerType = 'mahasiswa';
+            } elseif ($roles->contains('dosen')) {
+                $borrowerType = 'dosen';
+            } else {
+                $borrowerType = $roles->first() ?? 'lainnya';
+            }
+
+            $borrowerName = $user->name;
+            $borrowerIdentity = null;
+
+            foreach ($this->identityColumns() as $column) {
+                if (!empty($user->{$column})) {
+                    $borrowerIdentity = $user->{$column};
+                    break;
+                }
+            }
+
+            $borrowerIdentity = $borrowerIdentity ?? '-';
+
+            $borrowerContact = Schema::hasColumn('users', 'phone')
+                ? ($user->phone ?? '-')
+                : '-';
+
+            $userId = $user->id;
+        }
 
         $letterPath = $request->file('loan_letter')
             ->store('loan-letters', 'public');
 
+        $transactionNumber = null;
+
         try {
-            DB::transaction(function () use ($data, $letterPath) {
+            DB::transaction(function () use (
+                $data,
+                $letterPath,
+                $userId,
+                $borrowerType,
+                $borrowerName,
+                $borrowerIdentity,
+                $borrowerContact,
+                &$transactionNumber
+            ) {
+                $transactionNumber = $this->generateTransactionNumber();
+
                 $loan = Loan::create([
-                    'user_id' => auth()->id(),
-                    'transaction_number' => $this->generateTransactionNumber(),
+                    'user_id' => $userId,
+                    'borrower_type' => $borrowerType,
+                    'borrower_name' => $borrowerName,
+                    'borrower_identity' => $borrowerIdentity,
+                    'borrower_contact' => $borrowerContact,
+                    'transaction_number' => $transactionNumber,
                     'status' => 'pending',
                     'loan_date' => $data['loan_date'],
                     'return_date' => $data['return_date'],
@@ -298,6 +397,15 @@ class LoanController extends Controller
             Storage::disk('public')->delete($letterPath);
 
             throw $e;
+        }
+
+        if ($isGuest) {
+            return redirect()
+                ->route('loans.create')
+                ->with(
+                    'success',
+                    'Pengajuan berhasil dikirim. Nomor transaksi: ' . $transactionNumber
+                );
         }
 
         return redirect()->route('loans.index')

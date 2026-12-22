@@ -39,43 +39,114 @@
                 </h6>
 
                 <div class="border rounded p-3 mb-4">
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <label>Nama Lengkap</label>
-                            <input type="text"
-                                   class="form-control"
-                                   value="{{ $borrower->name }}"
-                                   readonly>
+
+                    @auth
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label>Nama Lengkap</label>
+                                <input type="text"
+                                       class="form-control"
+                                       value="{{ $borrower->name ?? auth()->user()->name }}"
+                                       readonly>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Nomor Induk (NIM/NIP/NIDN)</label>
+                                <input type="text"
+                                       class="form-control"
+                                       value="{{ $identity ?? '' }}"
+                                       readonly>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Email</label>
+                                <input type="email"
+                                       class="form-control"
+                                       value="{{ $borrower->email ?? auth()->user()->email }}"
+                                       readonly>
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label>Nomor Telepon</label>
+                                <input type="text"
+                                       class="form-control"
+                                       value="{{ $borrower->phone ?? '-' }}"
+                                       readonly>
+                            </div>
                         </div>
 
-                        <div class="form-group col-md-6">
-                            <label>Nomor Induk (NIM/NIP/NIDN)</label>
-                            <input type="text"
-                                   class="form-control"
-                                   value="{{ $identity }}"
-                                   readonly>
+                        <small class="text-muted">
+                            Identitas peminjam diambil otomatis dari akun yang sedang login.
+                        </small>
+                    @else
+                        <div class="alert alert-info">
+                            Silakan isi identitas dengan benar. Pengajuan dapat dilakukan
+                            tanpa membuat akun.
                         </div>
 
-                        <div class="form-group col-md-6">
-                            <label>Email</label>
-                            <input type="email"
-                                   class="form-control"
-                                   value="{{ $borrower->email }}"
-                                   readonly>
+                        <div class="form-group">
+                            <label for="borrower_type">Jenis Peminjam *</label>
+                            <select name="borrower_type"
+                                    id="borrower_type"
+                                    class="form-control @error('borrower_type') is-invalid @enderror"
+                                    required>
+                                <option value="">-- Pilih Jenis Peminjam --</option>
+                                <option value="mahasiswa" {{ old('borrower_type') === 'mahasiswa' ? 'selected' : '' }}>
+                                    Mahasiswa
+                                </option>
+                                <option value="dosen" {{ old('borrower_type') === 'dosen' ? 'selected' : '' }}>
+                                    Dosen / Staf
+                                </option>
+                            </select>
+                            @error('borrower_type')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
                         </div>
 
-                        <div class="form-group col-md-6">
-                            <label>Nomor Telepon</label>
-                            <input type="text"
-                                   class="form-control"
-                                   value="{{ $borrower->phone ?? '-' }}"
-                                   readonly>
-                        </div>
-                    </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label for="borrower_name">Nama Lengkap *</label>
+                                <input type="text"
+                                       name="borrower_name"
+                                       id="borrower_name"
+                                       class="form-control @error('borrower_name') is-invalid @enderror"
+                                       maxlength="150"
+                                       value="{{ old('borrower_name') }}"
+                                       required>
+                                @error('borrower_name')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
 
-                    <small class="text-muted">
-                        Identitas diambil otomatis dari akun yang sedang login.
-                    </small>
+                            <div class="form-group col-md-6">
+                                <label for="borrower_identity">Nomor Induk (NIM/NIP/NIDN) *</label>
+                                <input type="text"
+                                       name="borrower_identity"
+                                       id="borrower_identity"
+                                       class="form-control @error('borrower_identity') is-invalid @enderror"
+                                       maxlength="100"
+                                       value="{{ old('borrower_identity') }}"
+                                       required>
+                                @error('borrower_identity')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="form-group col-md-6">
+                                <label for="borrower_contact">Nomor Telepon *</label>
+                                <input type="text"
+                                       name="borrower_contact"
+                                       id="borrower_contact"
+                                       class="form-control @error('borrower_contact') is-invalid @enderror"
+                                       maxlength="50"
+                                       value="{{ old('borrower_contact') }}"
+                                       required>
+                                @error('borrower_contact')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                    @endauth
                 </div>
 
                 {{-- JADWAL --}}
@@ -93,7 +164,6 @@
                                min="{{ date('Y-m-d') }}"
                                value="{{ old('loan_date', date('Y-m-d')) }}"
                                required>
-
                         @error('loan_date')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -108,7 +178,6 @@
                                min="{{ date('Y-m-d', strtotime('+1 day')) }}"
                                value="{{ old('return_date') }}"
                                required>
-
                         @error('return_date')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -125,7 +194,6 @@
                               maxlength="2000"
                               placeholder="Jelaskan tujuan penggunaan inventaris..."
                               required>{{ old('purpose') }}</textarea>
-
                     @error('purpose')
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
@@ -167,7 +235,6 @@
                                         class="form-control"
                                         required>
                                     <option value="">-- Pilih Barang --</option>
-
                                     @foreach($inventories as $inventory)
                                         <option value="{{ $inventory->id }}"
                                             {{ (string) ($oldItem['inventory_id'] ?? '') === (string) $inventory->id ? 'selected' : '' }}>
@@ -209,14 +276,12 @@
                 <div class="alert alert-info">
                     <div class="d-flex align-items-center">
                         <i class="fas fa-file-download fa-2x mr-3"></i>
-
                         <div>
                             <strong>Template Surat Peminjaman</strong>
                             <p class="mb-2">
                                 Unduh template surat, lengkapi dokumen,
                                 kemudian unggah kembali melalui formulir ini.
                             </p>
-
                             <a href="{{ route('loans.template') }}"
                                class="btn btn-primary btn-sm">
                                 <i class="fas fa-download"></i>
@@ -228,18 +293,15 @@
 
                 <div class="form-group">
                     <label for="loan_letter">Upload Surat Peminjaman *</label>
-
                     <input type="file"
                            name="loan_letter"
                            id="loan_letter"
                            class="form-control-file @error('loan_letter') is-invalid @enderror"
                            accept=".pdf,.doc,.docx"
                            required>
-
                     @error('loan_letter')
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
-
                     <small class="form-text text-muted">
                         Format PDF, DOC, atau DOCX. Ukuran maksimal 5 MB.
                     </small>
@@ -259,8 +321,7 @@
                 <hr>
 
                 <div class="text-right">
-                    <a href="{{ route('loans.index') }}"
-                       class="btn btn-secondary">
+                    <a href="{{ url('/') }}" class="btn btn-secondary">
                         Batal
                     </a>
 
@@ -287,7 +348,6 @@
         row.innerHTML = `
             <div class="d-flex justify-content-between mb-2">
                 <strong>Barang Tambahan</strong>
-
                 <button type="button"
                         class="btn btn-danger btn-sm"
                         onclick="removeItem(this)">
@@ -302,7 +362,6 @@
                         class="form-control"
                         required>
                     <option value="">-- Pilih Barang --</option>
-
                     @foreach($inventories as $inventory)
                         <option value="{{ $inventory->id }}">
                             {{ $inventory->name }}

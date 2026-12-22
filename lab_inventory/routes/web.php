@@ -24,41 +24,18 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// ==========================================
-// AUTHENTICATION ROUTES
-// ==========================================
+// PENGAJUAN PEMINJAMAN TANPA LOGIN
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [LoginController::class, 'showLoginForm'])
-        ->name('login');
+Route::get('/loans/create', [LoanController::class, 'create'])
+    ->name('loans.create');
 
-    Route::post('/login', [LoginController::class, 'login']);
-});
+Route::post('/loans', [LoanController::class, 'store'])
+    ->name('loans.store');
 
-Route::post('/logout', [LoginController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+// DOWNLOAD TEMPLATE SURAT PEMINJAMAN
 
-// ==========================================
-// LOAN ROUTES
-// ADMIN, MAHASISWA, DOSEN
-// ==========================================
-
-Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
-
-    Route::get('/loans', [LoanController::class, 'index'])
-        ->name('loans.index');
-
-    Route::get('/loans/history', [LoanController::class, 'history'])
-        ->name('loans.history');
-
-    Route::get('/loans/create', [LoanController::class, 'create'])
-        ->middleware('role:mahasiswa|dosen')
-        ->name('loans.create');
-
-    // DOWNLOAD TEMPLATE SURAT PEMINJAMAN
-    Route::get('/loans/template', function () {
-        $html = <<<'HTML'
+Route::get('/loans/template', function () {
+    $html = <<<'HTML'
 <!DOCTYPE html>
 <html>
 <head>
@@ -70,21 +47,17 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
             font-size: 12pt;
             margin: 40px;
         }
-
         h2 {
             text-align: center;
             text-decoration: underline;
         }
-
         p {
             line-height: 1.6;
         }
-
         table {
             width: 100%;
             border-collapse: collapse;
         }
-
         td, th {
             padding: 6px;
             vertical-align: top;
@@ -92,7 +65,6 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
     </style>
 </head>
 <body>
-
     <h2>SURAT PERMOHONAN PEMINJAMAN INVENTARIS</h2>
 
     <p>Nomor: ....................................................</p>
@@ -106,7 +78,6 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
     </p>
 
     <p>Dengan hormat,</p>
-
     <p>Saya yang bertanda tangan di bawah ini:</p>
 
     <table>
@@ -186,16 +157,43 @@ Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
             </td>
         </tr>
     </table>
-
 </body>
 </html>
 HTML;
 
-        return response($html, 200, [
-            'Content-Type' => 'application/msword; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="template-surat-peminjaman.doc"',
-        ]);
-    })->name('loans.template');
+    return response($html, 200, [
+        'Content-Type' => 'application/msword; charset=UTF-8',
+        'Content-Disposition' => 'attachment; filename="template-surat-peminjaman.doc"',
+    ]);
+})->name('loans.template');
+
+// ==========================================
+// AUTHENTICATION ROUTES
+// ==========================================
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'showLoginForm'])
+        ->name('login');
+
+    Route::post('/login', [LoginController::class, 'login']);
+});
+
+Route::post('/logout', [LoginController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+// ==========================================
+// LOAN ROUTES
+// ADMIN, MAHASISWA, DOSEN
+// ==========================================
+
+Route::middleware(['auth', 'role:admin|mahasiswa|dosen'])->group(function () {
+
+    Route::get('/loans', [LoanController::class, 'index'])
+        ->name('loans.index');
+
+    Route::get('/loans/history', [LoanController::class, 'history'])
+        ->name('loans.history');
 
     Route::get('/loans/{loan}', [LoanController::class, 'show'])
         ->name('loans.show');
@@ -218,31 +216,22 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             'locations' => DB::table('locations')->count(),
             'inventories' => DB::table('inventories')->count(),
 
-            'stock' => DB::table('inventories')
-                ->sum('total_quantity'),
+            'stock' => DB::table('inventories')->sum('total_quantity'),
+            'available' => DB::table('inventories')->sum('available_quantity'),
 
-            'available' => DB::table('inventories')
-                ->sum('available_quantity'),
-
-            'pending' => DB::table('loans')
-                ->where('status', 'pending')
-                ->count(),
+            'pending' => DB::table('loans')->where('status', 'pending')->count(),
 
             'approved' => DB::table('loans')
                 ->whereIn('status', ['approved', 'borrowed'])
                 ->count(),
 
-            'rejected' => DB::table('loans')
-                ->where('status', 'rejected')
-                ->count(),
+            'rejected' => DB::table('loans')->where('status', 'rejected')->count(),
 
             'partially_returned' => DB::table('loans')
                 ->where('status', 'partially_returned')
                 ->count(),
 
-            'returned' => DB::table('loans')
-                ->where('status', 'returned')
-                ->count(),
+            'returned' => DB::table('loans')->where('status', 'returned')->count(),
 
             'users' => DB::table('users')->count(),
         ];
@@ -260,10 +249,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
             ->limit(5)
             ->get();
 
-        return view('admin.dashboard', compact(
-            'stats',
-            'recentLoans'
-        ));
+        return view('admin.dashboard', compact('stats', 'recentLoans'));
     })->name('admin.dashboard');
 
     // EKSPOR LAPORAN PEMINJAMAN
@@ -420,9 +406,4 @@ Route::middleware(['auth', 'role:mahasiswa|dosen'])->group(function () {
 
     Route::get('/user/inventories/{inventory}', [InventoryController::class, 'userShow'])
         ->name('user.inventories.show');
-
-    // PENGAJUAN PEMINJAMAN
-
-    Route::post('/loans', [LoanController::class, 'store'])
-        ->name('loans.store');
 });

@@ -11,7 +11,6 @@
 
 <div class="section-body">
 
-    {{-- Notifikasi --}}
     @if(session('success'))
         <div class="alert alert-success">
             {{ session('success') }}
@@ -54,7 +53,6 @@
             <form action="{{ route('loans.index') }}" method="GET" class="mb-4">
                 <div class="row align-items-end">
 
-                    {{-- Pencarian barang --}}
                     <div class="col-md-4 mb-3">
                         <label for="search">Cari Barang</label>
                         <input
@@ -67,7 +65,6 @@
                         >
                     </div>
 
-                    {{-- Status --}}
                     <div class="col-md-4 mb-3">
                         <label for="status">Status Peminjaman</label>
                         <select name="status" id="status" class="form-control">
@@ -90,7 +87,6 @@
                         </select>
                     </div>
 
-                    {{-- Filter khusus admin --}}
                     @if(auth()->user()->hasRole('admin'))
 
                         <div class="col-md-4 mb-3">
@@ -124,7 +120,6 @@
 
                     @endif
 
-                    {{-- Tanggal mulai --}}
                     <div class="col-md-4 mb-3">
                         <label for="date_from">Tanggal Pinjam Dari</label>
                         <input
@@ -136,7 +131,6 @@
                         >
                     </div>
 
-                    {{-- Tanggal akhir --}}
                     <div class="col-md-4 mb-3">
                         <label for="date_to">Tanggal Pinjam Sampai</label>
                         <input
@@ -148,7 +142,6 @@
                         >
                     </div>
 
-                    {{-- Tombol filter --}}
                     <div class="col-md-4 mb-3">
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-search"></i> Cari / Filter
@@ -204,63 +197,65 @@
 
                     <tbody>
                         @forelse($loans as $loan)
-                            <tr>
+                            @php
+                                $borrowerName = $loan->borrower_name
+                                    ?: ($loan->user?->name ?? '-');
 
-                                {{-- Nomor --}}
+                                $identity = $loan->borrower_identity;
+
+                                if (!$identity && $loan->user) {
+                                    foreach ([
+                                        'nim',
+                                        'nip',
+                                        'nidn',
+                                        'identity_number',
+                                        'employee_number',
+                                        'student_number',
+                                    ] as $field) {
+                                        if (!empty($loan->user->{$field})) {
+                                            $identity = $loan->user->{$field};
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                $borrowerType = $loan->borrower_type;
+
+                                if (!$borrowerType && $loan->user && method_exists($loan->user, 'getRoleNames')) {
+                                    $borrowerType = $loan->user->getRoleNames()->implode(', ');
+                                }
+                            @endphp
+
+                            <tr>
                                 <td>
                                     {{ $loop->iteration + ($loans->currentPage() - 1) * $loans->perPage() }}
                                 </td>
 
-                                {{-- Informasi peminjam --}}
+                                {{-- INFORMASI PEMINJAM --}}
                                 <td>
-                                    <strong>
-                                        {{ $loan->user->name ?? '-' }}
-                                    </strong>
+                                    <strong>{{ $borrowerName }}</strong>
 
-                                    @if(auth()->user()->hasRole('admin') && $loan->user)
+                                    @if(auth()->user()->hasRole('admin'))
                                         <br>
 
                                         <small class="text-muted">
-                                            @php
-                                                $identityFields = [
-                                                    'nim' => 'NIM',
-                                                    'nip' => 'NIP',
-                                                    'nidn' => 'NIDN',
-                                                    'identity_number' => 'Nomor Identitas',
-                                                    'employee_number' => 'Nomor Pegawai',
-                                                    'student_number' => 'Nomor Mahasiswa',
-                                                ];
+                                            Identitas:
+                                            {{ $identity ?: 'Belum tersedia' }}
 
-                                                $identityFound = false;
-                                            @endphp
+                                            <br>
 
-                                            @foreach($identityFields as $field => $label)
-                                                @if(!empty($loan->user->{$field}))
-                                                    {{ $label }}:
-                                                    {{ $loan->user->{$field} }}
+                                            Jenis:
+                                            {{ $borrowerType ?: 'Belum tersedia' }}
 
-                                                    @php
-                                                        $identityFound = true;
-                                                    @endphp
-
-                                                    @break
-                                                @endif
-                                            @endforeach
-
-                                            @if(!$identityFound)
-                                                Identitas belum tersedia
-                                            @endif
-
-                                            @if(method_exists($loan->user, 'getRoleNames'))
+                                            @if($loan->borrower_contact)
                                                 <br>
-                                                Jenis:
-                                                {{ $loan->user->getRoleNames()->implode(', ') }}
+                                                Kontak: {{ $loan->borrower_contact }}
                                             @endif
                                         </small>
                                     @endif
                                 </td>
 
-                                {{-- Barang --}}
+                                {{-- BARANG --}}
                                 <td>
                                     @forelse($loan->items as $item)
                                         <div class="mb-1">
@@ -287,17 +282,17 @@
                                     @endif
                                 </td>
 
-                                {{-- Tanggal pinjam --}}
+                                {{-- TANGGAL PINJAM --}}
                                 <td>
                                     {{ $loan->loan_date ? $loan->loan_date->format('d-m-Y') : '-' }}
                                 </td>
 
-                                {{-- Tanggal kembali --}}
+                                {{-- TANGGAL KEMBALI --}}
                                 <td>
                                     {{ $loan->return_date ? $loan->return_date->format('d-m-Y') : '-' }}
                                 </td>
 
-                                {{-- Status --}}
+                                {{-- STATUS --}}
                                 <td>
                                     @php
                                         $statuses = [
@@ -328,32 +323,22 @@
                                     @endif
                                 </td>
 
-                                {{-- Detail --}}
+                                {{-- DETAIL --}}
                                 <td>
-                                    @if(auth()->user()->hasAnyRole(['mahasiswa', 'dosen']))
-                                        <a
-                                            href="{{ route('loans.show', $loan->id) }}"
-                                            class="btn btn-info btn-sm"
-                                        >
-                                            <i class="fas fa-eye"></i> Detail
-                                        </a>
-                                    @elseif(auth()->user()->hasRole('admin'))
-                                        <a
-                                            href="{{ route('loans.show', $loan->id) }}"
-                                            class="btn btn-info btn-sm"
-                                        >
-                                            <i class="fas fa-eye"></i> Detail
-                                        </a>
-                                    @endif
+                                    <a
+                                        href="{{ route('loans.show', $loan->id) }}"
+                                        class="btn btn-info btn-sm"
+                                    >
+                                        <i class="fas fa-eye"></i> Detail
+                                    </a>
                                 </td>
 
-                                {{-- Aksi admin --}}
+                                {{-- AKSI ADMIN --}}
                                 @if(auth()->user()->hasRole('admin'))
                                     <td>
 
                                         @if($loan->status === 'pending')
 
-                                            {{-- Setujui --}}
                                             <form
                                                 action="{{ route('loans.approve', $loan->id) }}"
                                                 method="POST"
@@ -371,7 +356,6 @@
                                                 </button>
                                             </form>
 
-                                            {{-- Tolak --}}
                                             <details class="mt-2">
                                                 <summary
                                                     class="btn btn-danger btn-sm"
@@ -417,7 +401,6 @@
 
                                         @elseif(in_array($loan->status, ['borrowed', 'partially_returned']))
 
-                                            {{-- Pengembalian --}}
                                             <a
                                                 href="{{ route('loans.return.form', $loan->id) }}"
                                                 class="btn btn-primary btn-sm"
