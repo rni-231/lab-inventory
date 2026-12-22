@@ -28,7 +28,6 @@ class InventoryController extends Controller
 
         $inventories = Inventory::with(['category', 'location'])
 
-            // Search nama dan kode inventaris.
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
@@ -36,17 +35,14 @@ class InventoryController extends Controller
                 });
             })
 
-            // Filter kategori.
             ->when($category, function ($query) use ($category) {
                 $query->where('category_id', $category);
             })
 
-            // Filter lokasi.
             ->when($location, function ($query) use ($location) {
                 $query->where('location_id', $location);
             })
 
-            // Filter kondisi berdasarkan jumlah stok setiap kondisi.
             ->when($condition, function ($query) use ($condition) {
                 switch ($condition) {
                     case 'baik':
@@ -67,7 +63,6 @@ class InventoryController extends Controller
                 }
             })
 
-            // Filter ketersediaan stok.
             ->when($availability, function ($query) use ($availability) {
                 if ($availability === 'tersedia') {
                     $query->where('available_quantity', '>', 0);
@@ -76,16 +71,17 @@ class InventoryController extends Controller
                 }
             })
 
-            // Filter status aktif atau nonaktif.
-            ->when($activeStatus !== null && $activeStatus !== '', function ($query) use ($activeStatus) {
-                if ($activeStatus === 'aktif') {
-                    $query->where('is_active', true);
-                } elseif ($activeStatus === 'nonaktif') {
-                    $query->where('is_active', false);
+            ->when(
+                $activeStatus !== null && $activeStatus !== '',
+                function ($query) use ($activeStatus) {
+                    if ($activeStatus === 'aktif') {
+                        $query->where('is_active', true);
+                    } elseif ($activeStatus === 'nonaktif') {
+                        $query->where('is_active', false);
+                    }
                 }
-            })
+            )
 
-            // Pengurutan berdasarkan stok tersedia.
             ->when($stockSort === 'terendah', function ($query) {
                 $query->orderBy('available_quantity', 'asc');
             })
@@ -94,7 +90,6 @@ class InventoryController extends Controller
                 $query->orderBy('available_quantity', 'desc');
             })
 
-            // Urutan default.
             ->when(
                 !in_array($stockSort, ['terendah', 'tertinggi'], true),
                 function ($query) {
@@ -330,7 +325,7 @@ class InventoryController extends Controller
      */
     private function validated(Request $request, $id = null)
     {
-        return $request->validate([
+        $validated = $request->validate([
             'name' => [
                 'required',
                 'string',
@@ -390,6 +385,21 @@ class InventoryController extends Controller
                 'max:2048',
             ],
         ]);
+
+        // Total stok dari seluruh kondisi harus minimal 1.
+        $total = (int) $validated['good_quantity']
+            + (int) $validated['light_damage_quantity']
+            + (int) $validated['heavy_damage_quantity']
+            + (int) $validated['repair_quantity'];
+
+        if ($total < 1) {
+            throw ValidationException::withMessages([
+                'good_quantity' =>
+                    'Total jumlah inventaris minimal harus 1.',
+            ]);
+        }
+
+        return $validated;
     }
 
     /**
@@ -414,8 +424,7 @@ class InventoryController extends Controller
             return 'rusak_ringan';
         }
 
-        // Jika tidak ada barang baik maupun barang rusak,
-        // gunakan nilai default ENUM yang valid.
+        // Jika tidak ada barang baik, gunakan nilai default ENUM.
         if ($good === 0) {
             return 'baik';
         }
