@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -42,6 +43,7 @@
 </head>
 <body>
     <h2>LAPORAN PEMINJAMAN INVENTARIS</h2>
+
     <div class="subtitle">
         Dicetak pada {{ now()->format('d-m-Y H:i') }}
     </div>
@@ -59,7 +61,7 @@
         <thead>
             <tr>
                 <th>No.</th>
-                <th>ID</th>
+                <th>Nomor Transaksi</th>
                 <th>Nama Peminjam</th>
                 <th>Identitas</th>
                 <th>Jenis Peminjam</th>
@@ -71,20 +73,21 @@
                 <th>Catatan</th>
             </tr>
         </thead>
+
         <tbody>
             @forelse($rows as $row)
                 <tr>
                     <td>{{ $loop->iteration }}</td>
-                    <td>{{ $row['id'] }}</td>
-                    <td>{{ $row['borrower'] }}</td>
-                    <td>{{ $row['identity'] }}</td>
-                    <td>{{ $row['borrower_type'] }}</td>
-                    <td>{{ $row['items'] }}</td>
-                    <td>{{ $row['loan_date'] }}</td>
-                    <td>{{ $row['return_date'] }}</td>
-                    <td>{{ $row['actual_return_date'] }}</td>
-                    <td>{{ $row['status'] }}</td>
-                    <td>{{ $row['notes'] }}</td>
+                    <td>{{ $row['transaction_number'] ?? '-' }}</td>
+                    <td>{{ $row['borrower'] ?? '-' }}</td>
+                    <td>{{ $row['identity'] ?? '-' }}</td>
+                    <td>{{ $row['borrower_type'] ?? '-' }}</td>
+                    <td>{{ $row['items'] ?? '-' }}</td>
+                    <td>{{ $row['loan_date'] ?? '-' }}</td>
+                    <td>{{ $row['return_date'] ?? '-' }}</td>
+                    <td>{{ $row['actual_return_date'] ?? '-' }}</td>
+                    <td>{{ $row['status'] ?? '-' }}</td>
+                    <td>{{ $row['notes'] ?? '-' }}</td>
                 </tr>
             @empty
                 <tr>
