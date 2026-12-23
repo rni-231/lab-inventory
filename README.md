@@ -161,6 +161,8 @@ Melalui modul ini, pengguna dapat memperoleh informasi inventaris dan melakukan 
 ## Fitur dan Fungsionalitas
 
 ### 1. User Authentication
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225216" src="https://github.com/user-attachments/assets/f613a503-eab6-48f0-9ea1-1df772e4c1e3" />
+
 
 Fitur autentikasi pengguna berfungsi untuk mengatur proses masuk dan keluar mahasiswa serta dosen ke dalam sistem LAB INVENTORY.
 
@@ -173,6 +175,7 @@ Fungsionalitas:
 - Melindungi halaman dan data transaksi agar hanya dapat diakses oleh pengguna yang berwenang.
 
 ### 2. User Dashboard
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225235" src="https://github.com/user-attachments/assets/8f3dc3f8-53ff-4a06-a897-98e4a18a6cfb" />
 
 Dashboard pengguna berfungsi sebagai halaman utama yang memberikan gambaran umum mengenai informasi akun, ketersediaan inventaris, dan aktivitas peminjaman.
 
@@ -185,6 +188,7 @@ Fungsionalitas:
 - Memudahkan pengguna dalam mengakses fitur peminjaman.
 
 ### 3. Inventory Catalog
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225242" src="https://github.com/user-attachments/assets/57413e6a-15df-4bbf-b78f-1e449415fa31" />
 
 Fitur katalog inventaris berfungsi untuk memberikan akses kepada pengguna dalam melihat daftar barang yang dimiliki laboratorium beserta informasi ketersediaannya.
 
@@ -204,6 +208,7 @@ Fungsionalitas:
 - Menampilkan hasil pencarian sesuai dengan kata kunci dan filter.
 
 ### 4. Inventory Detail
+<img width="1536" height="976" alt="image" src="https://github.com/user-attachments/assets/158e57f5-8464-4ba8-aca4-0ee42cf7ee22" />
 
 Fitur detail inventaris berfungsi untuk memberikan informasi lebih lengkap mengenai barang yang dipilih pengguna dari katalog inventaris.
 
@@ -217,6 +222,7 @@ Fungsionalitas:
 - Memberikan informasi sebagai pertimbangan sebelum mengajukan peminjaman.
 
 ### 5. Loan Application
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225317" src="https://github.com/user-attachments/assets/4ada4268-99bc-45db-a1e4-01e727b8e6ae" />
 
 Fitur pengajuan peminjaman berfungsi untuk memfasilitasi mahasiswa dan dosen dalam mengajukan permohonan peminjaman barang laboratorium melalui sistem.
 
@@ -232,21 +238,8 @@ Fungsionalitas:
 - Memvalidasi data pengajuan sebelum disimpan.
 - Menyimpan pengajuan dengan status menunggu persetujuan (*pending*).
 
-### 6. Guest Borrowing (No Login Required)
-
-Fitur Guest Borrowing berfungsi untuk memberikan kemudahan kepada peminjam yang belum memiliki akun agar tetap dapat mengajukan peminjaman barang laboratorium tanpa melalui proses login.
-
-Fungsionalitas:
-- Menyediakan formulir pengajuan peminjaman tanpa login.
-- Memungkinkan peminjam mengisi identitas diri.
-- Memungkinkan peminjam mengisi informasi kontak.
-- Memungkinkan peminjam memilih barang yang ingin dipinjam.
-- Memungkinkan peminjam menentukan jumlah barang.
-- Memungkinkan peminjam menentukan periode peminjaman.
-- Menyimpan data pengajuan peminjam tamu ke dalam sistem.
-- Mengirimkan pengajuan untuk diproses oleh administrator.
-
-### 7. Loan Document Upload
+### 6. Loan Document Upload
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225323" src="https://github.com/user-attachments/assets/2478c3e8-f45c-4b6b-9b84-831d302751ca" />
 
 Fitur unggah dokumen berfungsi untuk memungkinkan pengguna melampirkan dokumen persyaratan yang diperlukan dalam proses pengajuan peminjaman.
 
@@ -254,10 +247,9 @@ Fungsionalitas:
 - Menyediakan fasilitas unggah dokumen surat peminjaman.
 - Mendukung format dokumen PDF, DOC, dan DOCX.
 - Memvalidasi jenis dan ukuran file yang diunggah.
-- Menyimpan dokumen sebagai bagian dari data transaksi peminjaman.
-- Memastikan dokumen hanya dapat diakses oleh pihak yang memiliki hak akses.
 
-### 8. Loan Status Monitoring
+### 7. Loan Status Monitoring
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225250" src="https://github.com/user-attachments/assets/5c1e4127-301d-4a3f-b25e-a57304dadfac" />
 
 Fitur pemantauan status peminjaman berfungsi untuk memberikan informasi mengenai perkembangan pengajuan dan transaksi peminjaman pengguna.
 
@@ -268,9 +260,9 @@ Fungsionalitas:
 - Menampilkan informasi pengajuan yang ditolak (*rejected*).
 - Menampilkan informasi transaksi yang sedang dalam proses pengembalian sebagian (*partially returned*).
 - Menampilkan informasi transaksi yang telah selesai (*returned*).
-- Memudahkan pengguna mengetahui perkembangan transaksi peminjaman.
 
 ### 10. Loan History
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225257" src="https://github.com/user-attachments/assets/d0be6b12-21c0-4e66-a72f-f9055bc8d348" />
 
 Fitur riwayat peminjaman berfungsi untuk menyediakan catatan seluruh transaksi peminjaman yang pernah dilakukan oleh pengguna.
 
@@ -284,6 +276,7 @@ Fungsionalitas:
 - Membatasi tampilan riwayat agar pengguna hanya dapat melihat transaksi miliknya sendiri.
 
 ### 11. Loan Detail
+<img width="1536" height="976" alt="Screenshot 2026-12-23 225303" src="https://github.com/user-attachments/assets/8691d890-a551-4093-ac1e-101ff4f6d571" />
 
 Fitur detail peminjaman berfungsi untuk menampilkan informasi lengkap mengenai suatu transaksi peminjaman.
 
