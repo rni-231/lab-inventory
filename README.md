@@ -197,20 +197,13 @@ Fungsionalitas:
 - Menampilkan kondisi barang.
 - Menampilkan foto dan deskripsi inventaris.
 - Menyediakan informasi ketersediaan barang sebelum pengguna mengajukan peminjaman.
-
-### 4. Inventory Search & Filter
-
-Fitur pencarian dan penyaringan inventaris digunakan untuk membantu pengguna menemukan barang yang dibutuhkan secara lebih cepat dan efisien.
-
-Fungsionalitas:
 - Mencari barang berdasarkan nama inventaris.
 - Mencari barang berdasarkan kode inventaris.
 - Menyaring barang berdasarkan kategori.
 - Menyaring barang berdasarkan ketersediaan.
 - Menampilkan hasil pencarian sesuai dengan kata kunci dan filter.
-- Menyediakan pagination untuk mempermudah navigasi daftar inventaris.
 
-### 5. Inventory Detail
+### 4. Inventory Detail
 
 Fitur detail inventaris berfungsi untuk memberikan informasi lebih lengkap mengenai barang yang dipilih pengguna dari katalog inventaris.
 
@@ -223,7 +216,7 @@ Fungsionalitas:
 - Menampilkan jumlah barang yang tersedia.
 - Memberikan informasi sebagai pertimbangan sebelum mengajukan peminjaman.
 
-### 6. Loan Application
+### 5. Loan Application
 
 Fitur pengajuan peminjaman berfungsi untuk memfasilitasi mahasiswa dan dosen dalam mengajukan permohonan peminjaman barang laboratorium melalui sistem.
 
@@ -239,7 +232,7 @@ Fungsionalitas:
 - Memvalidasi data pengajuan sebelum disimpan.
 - Menyimpan pengajuan dengan status menunggu persetujuan (*pending*).
 
-### 7. Guest Borrowing (No Login Required)
+### 6. Guest Borrowing (No Login Required)
 
 Fitur Guest Borrowing berfungsi untuk memberikan kemudahan kepada peminjam yang belum memiliki akun agar tetap dapat mengajukan peminjaman barang laboratorium tanpa melalui proses login.
 
@@ -253,7 +246,7 @@ Fungsionalitas:
 - Menyimpan data pengajuan peminjam tamu ke dalam sistem.
 - Mengirimkan pengajuan untuk diproses oleh administrator.
 
-### 8. Loan Document Upload
+### 7. Loan Document Upload
 
 Fitur unggah dokumen berfungsi untuk memungkinkan pengguna melampirkan dokumen persyaratan yang diperlukan dalam proses pengajuan peminjaman.
 
@@ -264,7 +257,7 @@ Fungsionalitas:
 - Menyimpan dokumen sebagai bagian dari data transaksi peminjaman.
 - Memastikan dokumen hanya dapat diakses oleh pihak yang memiliki hak akses.
 
-### 9. Loan Status Monitoring
+### 8. Loan Status Monitoring
 
 Fitur pemantauan status peminjaman berfungsi untuk memberikan informasi mengenai perkembangan pengajuan dan transaksi peminjaman pengguna.
 
@@ -290,17 +283,7 @@ Fungsionalitas:
 - Menyediakan informasi transaksi secara terperinci.
 - Membatasi tampilan riwayat agar pengguna hanya dapat melihat transaksi miliknya sendiri.
 
-### 11. Loan History Search & Filter
-
-Fitur pencarian dan penyaringan riwayat peminjaman digunakan untuk membantu pengguna menemukan transaksi tertentu berdasarkan informasi yang tersedia.
-
-Fungsionalitas:
-- Mencari transaksi berdasarkan informasi barang.
-- Menyaring transaksi berdasarkan status peminjaman.
-- Menyaring transaksi berdasarkan rentang tanggal.
-- Menampilkan hasil pencarian sesuai kriteria yang dipilih.
-
-### 12. Loan Detail
+### 11. Loan Detail
 
 Fitur detail peminjaman berfungsi untuk menampilkan informasi lengkap mengenai suatu transaksi peminjaman.
 
@@ -312,20 +295,6 @@ Fungsionalitas:
 - Menampilkan status transaksi.
 - Menampilkan informasi dokumen surat peminjaman.
 - Memudahkan pengguna memeriksa rincian pengajuan dan transaksi.
-
-### 13. Data Validation & User Security
-
-Fitur validasi dan keamanan diterapkan untuk memastikan data yang dikirimkan pengguna sesuai dengan ketentuan sistem serta melindungi informasi transaksi.
-
-Fungsionalitas:
-- Memvalidasi kelengkapan formulir pengajuan.
-- Memastikan jumlah barang yang diajukan minimal satu.
-- Memastikan tanggal peminjaman tidak mendahului tanggal saat ini.
-- Memastikan tanggal pengembalian setelah tanggal peminjaman.
-- Memastikan jumlah barang yang diajukan tidak melebihi ketersediaan stok.
-- Membatasi pengguna agar hanya dapat mengakses riwayat dan detail transaksi miliknya sendiri.
-- Melindungi dokumen peminjaman dari akses yang tidak berwenang.
-- Menampilkan pesan validasi apabila data yang dimasukkan tidak sesuai ketentuan.
 
 ## Technical Implementation
 
